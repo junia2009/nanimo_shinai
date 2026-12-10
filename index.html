@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>なにもしない</title>
-<meta name="claude:search" content="なにもしなくていい、やさしい放置型のブラウザゲーム。操作しないでいると、丘の上の木の下で午後から夜へと時間が流れ、ちょうちょ、小鳥、ねこ、ホタル、流れ星などがやってくる。さわっても罰はなく、世界が少し待ってくれるだけ。一日の出来事は、手描き風の絵と文章の絵日記として自動で残る。">
+<meta name="claude:search" content="なにもしなくていい、やさしい放置型のブラウザゲーム。操作しないでいると、丘の上の木の下で午後から夜へと時間が流れ、季節ごとに桜の花びら、セミと花火、赤とんぼと落ち葉、雪とすずめなどがやってくる。さわっても罰はなく、世界が少し待ってくれるだけ。一日の出来事は、手描き風の絵と文章の絵日記として自動で残る。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 静かで、やさしく、命令しない。「なにもしなくて、いいよ」。
-   IDEA: 丘の上の木陰でぼんやりする一日と、それを子どもが書いたような絵日記。
-   PICTURE: 画面いっぱいの丘・一本の木・座る人。空が午後→夕焼け→星空へ移ろう。絵日記は罫線のある紙。
+   IDEA: 丘の上の木陰でぼんやりする一日と、それを子どもが書いたような絵日記。季節は現実の暦にそっと寄りそう。
+   PICTURE: 画面いっぱいの丘・一本の木・座る人。空が午後→夕焼け→星空へ移ろい、木と丘が季節で衣がえする。
    COLOUR and TYPE: 空と丘の色が主役、紙の生成り #f6f1e4、罫線の水色、差し色は夕陽の橙 #e8875a。Klee One。
    LAYOUT: キャンバス全面。プレイ中の文字は下中央のナレーションだけ。数字は出さない。 */
 :root{color-scheme:light dark;--paper:#f6f1e4;--ink:#2e2a3a;--accent:#e8875a;--mute:#7b7488;--rule:#b9d3e0}
@@ -36,8 +36,10 @@ p{margin:0 0 14px}
 .btn.sub{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .btn.go{background:var(--accent);color:#fff}
 .btn[hidden]{display:none}
+.opts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin-top:6px}
 .chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;color:var(--mute);border-radius:8px;padding:0 6px}
 .chk input{width:20px;height:20px;accent-color:var(--accent)}
+.chk select{font:16px "Klee One",sans-serif;min-height:40px;border-radius:8px;border:1px solid #d9cdb2;background:#fffdf6;color:var(--ink);padding:0 8px;cursor:pointer}
 /* 絵日記 */
 .book{width:min(620px,100%);padding:clamp(16px,3vw,28px)}
 .pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:16px}
@@ -49,7 +51,7 @@ p{margin:0 0 14px}
 .page img{display:block;width:100%;height:100%;object-fit:cover}
 .page figure.blank{display:grid;place-items:center;color:#a79f90}
 .lines{margin:0;font-size:17px;line-height:2.1;background:repeating-linear-gradient(transparent 0 calc(2.1em - 1px),var(--rule) calc(2.1em - 1px) 2.1em);min-height:calc(2.1em * 4)}
-.nav{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 4px;color:var(--mute);font-size:15px}
+.nav{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 4px}
 .nav[hidden]{display:none}
 .nav button{width:44px;height:44px;border-radius:50%;border:0;background:#e9e3d3;color:var(--ink);font:600 20px/1 "Klee One",sans-serif;cursor:pointer}
 .nav button:disabled{opacity:.35;cursor:default}
@@ -67,7 +69,10 @@ p{margin:0 0 14px}
     <p class="lead">ここでは、なにもしなくていい。<br>手をとめていると、すこしずつ、いろんなものがやってきます。<br>さわってしまっても、だいじょうぶ。</p>
     <button class="btn go" id="startBtn">はじめる</button>
     <button class="btn sub" id="diaryBtn">絵日記</button>
-    <div><label class="chk"><input type="checkbox" id="snd" checked> 音をきく（風と虫の声）</label></div>
+    <div class="opts">
+      <label class="chk">きせつ <select id="season"></select></label>
+      <label class="chk"><input type="checkbox" id="snd" checked> 音をきく</label>
+    </div>
   </div>
 </div>
 
@@ -87,25 +92,81 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), g = cv.getContext('2d');
 let W = 0, H = 0, S = 1, DPR = 1;
 
-// ---- 一日のできごと（p: その日に起きる確率 / w: 絵日記の絵に選ばれやすさ） ----
-const EV = [
-  {t:5,   id:'kumo',   p:1,   w:1, say:'雲が、ゆっくり流れていく。',           line:'くもが、ゆっくりながれていた。'},
-  {t:15,  id:'chou',   p:.75, w:2, say:'ちょうちょが、ひらひら。',             line:'ちょうちょが、ひらひらとんできた。'},
-  {t:30,  id:'kotori', p:.8,  w:3, say:'小鳥が枝にとまって、うたっている。',   line:'ことりが、木のえだでうたっていた。'},
-  {t:45,  id:'wata',   p:.6,  w:2, say:'綿毛が、風にのってきた。',             line:'たんぽぽのわたげが、とんでいった。'},
-  {t:60,  id:'neko',   p:.65, w:6, say:'ねこがやってきて、となりでまるくなった。', line:'ねこがきて、となりでまるくなってねた。'},
-  {t:95,  id:'yuyake', p:1,   w:4, say:'空が、だんだん色づいていく。',         line:'そらが、オレンジいろになった。'},
-  {t:125, id:'karasu', p:.7,  w:3, say:'カラスが山へ帰っていく。',             line:'カラスが、山へかえっていった。'},
-  {t:160, id:'hoshi',  p:1,   w:4, say:'一番星、みつけた。',                   line:'いちばんぼしを、みつけた。'},
-  {t:190, id:'tsuki',  p:1,   w:5, say:'月がのぼってきた。',                   line:'まるいおつきさまが、のぼった。'},
-  {t:215, id:'hotaru', p:.55, w:6, say:'ホタルが、ふわりと光る。',             line:'ホタルが、ふわふわひかっていた。'},
-  {t:245, id:'nagare', p:.6,  w:5, say:'あ、流れ星。',                         line:'ながれぼしが、ひとつながれた。'},
-  {t:300, id:'yume',   p:1,   w:4, say:'なんだか、ねむくなってきた……',         line:'なんだか、ねむくなって、うとうとした。'},
-  {t:360, id:'ginga',  p:.5,  w:7, say:'空いっぱいに、天の川。',               line:'そらいっぱいに、あまのがわがみえた。'}
-];
+// ---- 季節ごとの一日のできごと（p: その日に起きる確率 / w: 絵日記の絵に選ばれやすさ / hide: 日記には書かない） ----
+const E = (t, id, p, w, say, line, o = {}) => ({t, id, p, w, say, line, ...o});
+const kumo = E(5, 'kumo', 1, 1, '雲が、ゆっくり流れていく。', 'くもが、ゆっくりながれていた。', {hide: 1});
+const neko = line => E(60, 'neko', .65, 6, 'ねこがやってきて、となりでまるくなった。', line);
+const yuyake = E(95, 'yuyake', 1, 4, '空が、だんだん色づいていく。', 'そらが、オレンジいろになった。');
+const karasu = p => E(125, 'karasu', p, 3, 'カラスが山へ帰っていく。', 'カラスが、山へかえっていった。');
+const hoshi = E(160, 'hoshi', 1, 4, '一番星、みつけた。', 'いちばんぼしを、みつけた。');
+const nagare = (t, p) => E(t, 'nagare', p, 5, 'あ、流れ星。', 'ながれぼしが、ひとつながれた。');
+const yume = E(300, 'yume', 1, 4, 'なんだか、ねむくなってきた……', 'なんだか、ねむくなって、うとうとした。');
+const SEASONS = {
+  haru: {name: 'はる', weather: ['はれ', 'はれ', 'くもりときどきはれ'], ev: [kumo,
+    E(10, 'sakura', 1, 3, 'さくらの花びらが、ひらひら。', 'さくらのはなびらが、ひらひらちっていた。'),
+    E(18, 'chou', .8, 2, 'ちょうちょが、ひらひら。', 'ちょうちょが、ひらひらとんできた。'),
+    E(30, 'kotori', .8, 3, 'うぐいすが鳴いた。ホーホケキョ。', 'うぐいすが、ホーホケキョってないた。'),
+    E(45, 'wata', .6, 2, '綿毛が、風にのってきた。', 'たんぽぽのわたげが、とんでいった。'),
+    neko('ねこがきて、となりでまるくなってねた。'), yuyake, karasu(.5), hoshi,
+    E(190, 'tsuki', 1, 5, 'ぼんやりした月が、のぼってきた。', 'おぼろづきが、ぼんやりひかっていた。'),
+    nagare(245, .5), yume,
+    E(360, 'yozakura', .6, 7, '月あかりに、さくらが白くひかっている。', 'よるのさくらが、しろくひかって、きれいだった。')]},
+  natsu: {name: 'なつ', weather: ['はれ', 'はれ', 'はれ'], ev: [
+    E(6, 'nyudo', 1, 2, '遠くに、大きな入道雲。', 'とおくに、おおきなにゅうどうぐもがあった。'),
+    E(12, 'semi', 1, 2, 'セミが鳴いている。', 'セミが、ミーンミーンないていた。'),
+    E(18, 'chou', .7, 2, 'ちょうちょが、ひらひら。', 'ちょうちょが、ひらひらとんできた。'),
+    E(30, 'kotori', .6, 3, '小鳥が枝にとまって、うたっている。', 'ことりが、木のえだでうたっていた。'),
+    neko('ねこがきて、こかげでながーくなってねた。'), yuyake, hoshi,
+    E(190, 'tsuki', 1, 5, '月がのぼってきた。', 'まるいおつきさまが、のぼった。'),
+    E(215, 'hotaru', .7, 6, 'ホタルが、ふわりと光る。', 'ホタルが、ふわふわひかっていた。'),
+    E(235, 'hanabi', .6, 7, '遠くで、花火があがった。', 'とおくで、はなびがあがった。ドーンって、おとがした。'),
+    nagare(265, .5), yume,
+    E(360, 'ginga', .6, 7, '空いっぱいに、天の川。', 'そらいっぱいに、あまのがわがみえた。')]},
+  aki: {name: 'あき', weather: ['はれ', 'はれ', 'はれ', 'くもりときどきはれ'], ev: [
+    E(5, 'kumo', 1, 2, 'うろこ雲が、空にひろがっている。', 'うろこぐもが、そらいっぱいにならんでいた。'),
+    E(15, 'ochiba', 1, 3, '葉っぱが、くるくる落ちてくる。', 'あかやきいろのはっぱが、くるくるおちてきた。'),
+    E(35, 'tonbo', .75, 3, '赤とんぼが、すいすい。', 'あかとんぼが、すいすいとんでいた。'),
+    E(50, 'kotori', .6, 3, '小鳥が枝にとまって、うたっている。', 'ことりが、木のえだでうたっていた。'),
+    neko('ねこがきて、おちばのうえでまるくなってねた。'), yuyake, karasu(.85), hoshi,
+    E(190, 'tsuki', 1, 6, 'まんまるの月。お月見だ。', 'まんまるのおつきさまで、おつきみをした。'),
+    E(210, 'mushi', 1, 4, '虫の声が、きこえてくる。', 'むしが、リーンリーンとないていた。'),
+    nagare(245, .6), yume,
+    E(360, 'ginga', .4, 7, '空いっぱいに、天の川。', 'そらいっぱいに、あまのがわがみえた。')]},
+  fuyu: {name: 'ふゆ', weather: ['はれ', 'はれ', 'ゆき'], ev: [kumo,
+    E(20, 'iki', 1, 2, '吐く息が、白い。', 'はくいきが、しろかった。'),
+    E(30, 'kotori', .8, 3, 'すずめが、まるくふくらんでいる。', 'すずめが、まんまるにふくらんでいた。'),
+    neko('ねこがきて、ぴったりくっついてねた。あったかかった。'), yuyake, karasu(.6), hoshi,
+    E(175, 'yuki', .5, 6, '雪が、ふってきた。', 'ゆきが、しんしんとふってきた。'),
+    E(190, 'tsuki', 1, 5, 'つめたい空に、月がのぼった。', 'つめたいそらに、おつきさまがひかっていた。'),
+    nagare(245, .6), yume,
+    E(360, 'fuyuboshi', .7, 7, '冬の星が、きらきら。オリオン座だ。', 'ふゆのほしが、いつもよりきらきらしていた。オリオンざをみつけた。')]}
+};
+const ALL_EV = Object.values(SEASONS).flatMap(s => s.ev);
 const DAY_END = 430;
 const ENDS = ['なんにもしなかったけど、いい日だった。', 'きょうは、それだけ。でも、それでいい。', 'またあした、ここにこよう。'];
-const WEATHER = ['はれ', 'はれ', 'はれ', 'くもりときどきはれ'];
+const seasonOf = m => m >= 3 && m <= 5 ? 'haru' : m >= 6 && m <= 8 ? 'natsu' : m >= 9 && m <= 11 ? 'aki' : 'fuyu';
+const REAL = seasonOf(new Date().getMonth() + 1);
+
+// ---- 季節の色（午後・夕方・宵・夜） ----
+const BASE = {sky: ['#5aa7e0', '#d4ecf7'], far1: ['#8fb3cf', '#a58aa8', '#57497a', '#1a1c3c'], far2: ['#79a874', '#7f7e6a', '#3e3c5a', '#14172f'],
+  hillT: ['#8cc46a', '#a2a05a', '#4a5a4c', '#18242a'], hillB: ['#5e9a4a', '#6a7040', '#2c3a36', '#0e161c'],
+  leaf: ['#4f8f3e', '#5f6e34', '#2a3b32', '#0b1519'], leaf2: ['#6cae4f', '#8a8a42', '#36483a', '#121e22'], grass: ['#4f8a3c', '#5c6a34', '#273630', '#0a1216'],
+  bird: ['#6d8fb8', '#f3e2c2', 1], gh: 1, tree: 'leaf'};
+const PALS = {
+  haru: {sky: ['#6db3e4', '#e2eef6'], hillT: ['#9fd07a', '#a9a65e', '#4a5a4c', '#18242a'], hillB: ['#6aa552', '#6a7040', '#2c3a36', '#0e161c'],
+    leaf: ['#eeb0c2', '#d9a0a6', '#6a5266', '#2a2438'], leaf2: ['#fbd5df', '#efc0bc', '#8a7088', '#3e3650'], bird: ['#8f9a5a', '#e0d8a8', 1]},
+  natsu: {sky: ['#3f98e2', '#cfe8f7'], hillT: ['#7cc05a', '#9aa058', '#45574a', '#16222a'], hillB: ['#4e9440', '#647040', '#2a3834', '#0d151c'],
+    leaf: ['#3a8232', '#55682f', '#25372e', '#0b1519'], leaf2: ['#58a443', '#7a8a3e', '#33463a', '#121e22'], gh: 1.3},
+  aki: {sky: ['#5a9fd8', '#e6eef0'], far2: ['#a39a6a', '#8a7462', '#463c56', '#15172e'], hillT: ['#cbb45e', '#c09858', '#57503f', '#1c1f26'], hillB: ['#9a8a40', '#7a6438', '#38342c', '#0e131a'],
+    leaf: ['#d0662e', '#b8553a', '#4f3436', '#16121a'], leaf2: ['#eaa03c', '#d27a40', '#644238', '#1e1820'], grass: ['#a08a44', '#8a6a3a', '#3a3428', '#0e1216']},
+  fuyu: {sky: ['#79aedb', '#e8f0f5'], far1: ['#c4d2e4', '#c6aec4', '#5e5684', '#262a4c'], far2: ['#dfe7ef', '#d4c0c8', '#6a6c90', '#2c3356'],
+    hillT: ['#f2f6f9', '#ecd6d4', '#8a8eb0', '#3e4670'], hillB: ['#d8e1ea', '#cbb6bc', '#5e6386', '#262d4e'], grass: ['#a3a48e', '#8e8a7e', '#4d5264', '#1c2234'],
+    bird: ['#8a6448', '#efe6d6', 1.3], gh: .55, tree: 'bare'}
+};
+let season = REAL, P = BASE;
+const setSeason = s => { season = s; P = {...BASE, ...PALS[s]}; };
+const pc = k => { const c = P[k]; return ramp([[0, c[0]], [100, c[1]], [160, c[2]], [230, c[3]]], ph); };
+const TITLE_AMB = {haru: 'sakura', natsu: 'nyudo', aki: 'ochiba', fuyu: 'yuki'};
 
 // ---- 保存（絵日記） ----
 const KEY = 'nanimo_diary';
@@ -117,15 +178,17 @@ const store = () => {
 };
 const ymd = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const jdate = s => { const [y, m, d] = s.split('-').map(Number); const w = '日月火水木金土'[new Date(y, m - 1, d).getDay()]; return `${m}月${d}日（${w}）`; };
+const dSeason = d => SEASONS[d.season] ? d.season : seasonOf(Number(String(d.date).split('-')[1]));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 // ---- 状態 ----
 let mode = 'title';          // title | play | diary
 let day = null;              // いまの一日
 let lastInput = 0, quiet = 0, ph = 0, now = 0, prevNow = 0;
-let anchor = null, menuTimer = 0, sayTimer = 0, savedAt = 0, snapAt = 0, snapW = 0, endAt = 0;
+let anchor = null, menuTimer = 0, sayTimer = 0, savedAt = 0, snapAt = 0, endAt = 0;
 
 const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -136,11 +199,17 @@ const ramp = (keys, v) => {
   for (let i = 1; i < keys.length; i++) if (v <= keys[i][0]) return mix(keys[i - 1][1], keys[i][1], (v - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]));
   return mix(keys.at(-1)[1], keys.at(-1)[1], 0);
 };
-const has = id => day && day.plan.includes(id);
-const seen = id => day && day.lines.includes(id);
+const dayEv = () => SEASONS[day.season].ev;
+const evT = e => e.id === 'yuki' && day.weather === 'ゆき' ? 3 : e.t;
+const has = id => !!day && day.plan.includes(id);
+const seen = id => !!day && day.lines.includes(id);
+// その季節の景色が、いま見えているか（タイトル画面では、季節の気配だけ）
+const amb = id => { if (mode === 'title') return TITLE_AMB[season] === id;
+  if (!has(id)) return false; const e = dayEv().find(v => v.id === id); return quiet >= evT(e); };
 
 // ---- 背景 ----
-let stars = [], milky = [], clouds = [], grass = [], fluff = [], flies = [], crows = [], shoot = [];
+let stars = [], milky = [], clouds = [], grass = [], uroko = [];
+let fluff = [], flies = [], crows = [], shoot = [], fall = [], puffs = [], bursts = [], tonbo = [];
 function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
   W = innerWidth; H = innerHeight; S = Math.min(W * 1.4, H) / 900;
@@ -148,6 +217,7 @@ function resize() {
   stars = Array.from({length: Math.round(W * H / 3500)}, () => ({x: Math.random() * W, y: Math.random() * H * .7, r: rnd(.4, 1.5), k: Math.random(), tw: rnd(1, 4)}));
   milky = Array.from({length: Math.round(W * 1.2)}, () => { const u = Math.random(), d = (Math.random() + Math.random() + Math.random() - 1.5) * H * .09;
     return {x: u * W + d * .4, y: H * (.08 + u * .42) + d, r: rnd(.3, 1.1), a: rnd(.2, .8)}; });
+  uroko = Array.from({length: 120}, () => { const a = Math.random(); return {x: rnd(.25, 1.05) - a * .2, y: .08 + a * .22 + rnd(-.03, .03), rx: rnd(9, 20) * (1 - a * .4), ry: rnd(4, 7) * (1 - a * .3), rot: rnd(-.25, .1)}; });
   grass = Array.from({length: Math.round(W / 6)}, () => ({x: Math.random() * W, h: rnd(8, 22), p: Math.random() * 6, d: Math.random()}));
 }
 const makeClouds = n => { clouds = Array.from({length: n}, () => ({x: rnd(-.2, 1.1), y: rnd(.06, .4), s: rnd(.7, 1.4), v: rnd(.004, .009)})); };
@@ -156,22 +226,25 @@ const TX = () => W * (W < 600 ? .64 : .66);
 
 // ---- いきもの ----
 const cat = {st: 'away', x: 0, v: 0, stir: 0}, bird = {st: 'away', t: 0, stir: 0}, bfly = {st: 'away', t: 0, x: 0, y: 0, a: 0, stir: 0};
-let flyGlow = 0;
+let flyGlow = 0, tonboStir = 0, puffAt = 0;
 
 // ---- 一日のはじまり ----
 function newDay() {
-  const plan = EV.filter(e => Math.random() < e.p).map(e => e.id);
-  day = {date: ymd(new Date()), weather: WEATHER[Math.floor(Math.random() * WEATHER.length)], plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
+  const weather = pick(SEASONS[season].weather);
+  const plan = SEASONS[season].ev.filter(e => Math.random() < e.p).map(e => e.id);
+  if (weather === 'ゆき' && !plan.includes('yuki')) plan.push('yuki');
+  day = {date: ymd(new Date()), season, weather, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
   book.days.push(day); if (book.days.length > 60) book.days.shift();
   store();
 }
 function enterDay() {
   const last = book.days.at(-1);
-  if (last && !last.done && last.date === ymd(new Date())) day = last; else newDay();
+  if (last && !last.done && last.date === ymd(new Date()) && last.season === season) day = last; else newDay();
+  setSeason(day.season);
   quiet = ph = day.quiet; snapAt = 0; endAt = 0;
-  makeClouds(day.weather.startsWith('くもり') ? 9 : 5);
+  makeClouds(day.weather === 'はれ' ? 5 : 9);
   cat.st = seen('neko') ? 'sleep' : 'away'; bird.st = seen('kotori') ? 'perch' : 'away'; bfly.st = 'away';
-  fluff = []; crows = []; shoot = [];
+  fluff = []; crows = []; shoot = []; fall = []; puffs = []; bursts = []; tonbo = [];
 }
 
 // ---- さわったとき：罰はない。世界がすこし待ってくれるだけ ----
@@ -179,7 +252,9 @@ function stir() {
   if (cat.st === 'sleep') cat.stir = 2.2;
   if (bird.st === 'perch') { bird.stir = 1; sfx.chirp(); }
   if (bfly.st === 'come') bfly.stir = 1.5;
+  tonboStir = 1.2;
   for (const f of fluff) { f.vx += rnd(20, 60) * S; f.vy -= rnd(10, 30) * S; }
+  for (const f of fall) f.vx += rnd(15, 45) * S;
 }
 function poke(kind, e) {
   if (mode !== 'play') return;
@@ -209,8 +284,10 @@ function say(text, sec = 7) { const el = $('say'); el.textContent = text; el.cla
 
 // ---- 絵日記 ----
 function diaryText(d) {
-  const ls = EV.filter(e => d.lines.includes(e.id) && e.id !== 'kumo').map(e => e.line);
-  if (!ls.length) return d.lines.length ? 'くもを、ぼんやりながめていた。' + (d.end || '') : 'きょうは、ただぼんやりした。それでいい。';
+  const s = dSeason(d);
+  const evs = d.lines.map(id => SEASONS[s].ev.find(e => e.id === id) || ALL_EV.find(e => e.id === id)).filter(Boolean);
+  const ls = evs.filter(e => !e.hide).map(e => e.line);
+  if (!ls.length) return evs.length ? 'くもを、ぼんやりながめていた。' + (d.end || '') : 'きょうは、ただぼんやりした。それでいい。';
   return ls.join('') + (d.end || '');
 }
 function snap() { // いちばん心にのこった場面を、絵日記の絵にする
@@ -218,22 +295,24 @@ function snap() { // いちばん心にのこった場面を、絵日記の絵�
     const cw = Math.min(W, 620 * S), ch = Math.min(H, cw * .7);
     const cx = clamp(TX() - 80 * S - cw / 2, 0, W - cw), cy = clamp(hill(TX()) + 40 * S - ch, 0, H - ch);
     const o = document.createElement('canvas'), oc = o.getContext('2d'); o.width = 400; o.height = 280;
-    oc.filter = `brightness(${1 + ss(150, 260, ph) * .5})`; oc.drawImage(cv, cx * DPR, cy * DPR, cw * DPR, ch * DPR, 0, 0, 400, 280);
+    oc.filter = `brightness(${1 + ss(150, 260, ph) * .5})`;
+    oc.drawImage(cv, cx * DPR, cy * DPR, cw * DPR, ch * DPR, 0, 0, 400, 280);
     day.img = o.toDataURL('image/jpeg', .72); store();
   } catch (e) {}
 }
 let pageIdx = 0;
 function openDiary(ending) {
   if (day && mode === 'play') { day.quiet = quiet; store(); }
+  const fromPlay = mode === 'play';
   mode = 'diary'; $('menuBtn').classList.remove('on'); $('title').hidden = true;
   const days = book.days.filter(d => d.lines.length || d.done);
   $('pages').innerHTML = days.length ? days.map(d => `<article class="page">
-      <h3>${esc(jdate(d.date))}<span>${esc(d.weather)}</span></h3>
+      <h3>${esc(jdate(d.date))}<span>${esc(SEASONS[dSeason(d)].name)}・${esc(d.weather)}</span></h3>
       ${typeof d.img === 'string' && d.img.startsWith('data:image/jpeg') ? `<figure><img src="${d.img}" alt="その日の絵"></figure>` : '<figure class="blank">（え）</figure>'}
       <p class="lines">${esc(diaryText(d))}</p></article>`).join('')
     : '<div class="empty">まだ、なにも書かれていません。<br>なにもしない一日を、すごしてみてください。</div>';
   $('nav').hidden = days.length < 2;
-  $('backBtn').hidden = !day || day.done || !$('title').dataset.fromPlay;
+  $('backBtn').hidden = !fromPlay || !day || day.done;
   $('newDayBtn').hidden = !ending;
   $('diary').hidden = false;
   pageIdx = Math.max(0, days.length - 1);
@@ -254,14 +333,21 @@ $('next').addEventListener('click', () => turn(1));
 function play() {
   $('title').hidden = true; $('diary').hidden = true;
   if (!day || day.done) enterDay();
-  mode = 'play'; anchor = null; $('title').dataset.fromPlay = '1';
+  mode = 'play'; anchor = null;
   lastInput = performance.now() / 1000;
   if (quiet < 3) say('なにもしなくて、いいよ。', 5);
 }
-function toTitle() { if (day && mode === 'play') { day.quiet = quiet; store(); }
-  mode = 'title'; $('diary').hidden = true; $('title').hidden = false; delete $('title').dataset.fromPlay;
-  $('diaryBtn').hidden = !book.days.some(d => d.lines.length || d.done); }
-$('startBtn').addEventListener('click', () => { sfx.init($('snd').checked); if (!day) enterDay(); play(); });
+function toTitle() {
+  if (day && mode === 'play') { day.quiet = quiet; store(); }
+  mode = 'title'; $('diary').hidden = true; $('title').hidden = false;
+  day = null; setSeason($('season').value || REAL); makeClouds(5); fall = []; bursts = []; puffs = []; tonbo = [];
+  cat.st = bird.st = bfly.st = 'away';
+  $('diaryBtn').hidden = !book.days.some(d => d.lines.length || d.done);
+}
+$('season').innerHTML = `<option value="">いまの季節（${SEASONS[REAL].name}）</option>` +
+  Object.entries(SEASONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+$('season').addEventListener('change', e => { setSeason(e.target.value || REAL); fall = []; });
+$('startBtn').addEventListener('click', () => { sfx.init($('snd').checked); play(); });
 $('diaryBtn').addEventListener('click', () => openDiary(false));
 $('menuBtn').addEventListener('click', () => openDiary(false));
 $('backBtn').addEventListener('click', play);
@@ -271,7 +357,7 @@ $('snd').addEventListener('change', e => sfx.set(e.target.checked));
 
 // ---- 音 ----
 const sfx = {
-  ctx: null, master: null, on: true, cricketAt: 0, chirpAt: 0,
+  ctx: null, master: null, on: true, cricketAt: 0, chirpAt: 0, semiAt: 0,
   init(on) {
     this.on = on;
     if (this.ctx) { this.set(on); return; }
@@ -289,42 +375,76 @@ const sfx = {
     } catch (e) { this.ctx = null; }
   },
   set(on) { this.on = on; if (this.master) this.master.gain.setTargetAtTime(on ? .9 : 0, this.ctx.currentTime, .3); },
-  tone(f1, f2, dur, vol, at = 0) {
+  tone(f1, f2, dur, vol, at = 0, type = 'sine') {
     if (!this.ctx || !this.on) return;
     const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), e = c.createGain();
-    o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
     e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vol, t + .01); e.gain.exponentialRampToValueAtTime(.0001, t + dur);
     o.connect(e); e.connect(this.master); o.start(t); o.stop(t + dur + .05);
   },
+  song() { // 季節の鳥のこえ
+    if (season === 'haru') { this.tone(1150, 1200, .8, .05); this.tone(1900, 1400, .16, .05, 1); this.tone(2500, 1800, .3, .05, 1.2); }
+    else if (season === 'fuyu') { for (let i = 0; i < 2; i++) this.tone(4300, 3000, .06, .04, i * .18); }
+    else { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this.tone(rnd(2600, 3200), rnd(3800, 4600), .09, .05, i * .13); }
+  },
   chirp() { this.tone(3400, 2600, .08, .05); this.tone(3600, 2800, .08, .04, .1); },
+  semi(v) { // セミ：ミーン、ミーン
+    if (!this.ctx || !this.on) return;
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), am = c.createGain(), bp = c.createBiquadFilter(), e = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 3100; l.frequency.value = 7; lg.gain.value = .5; am.gain.value = .5;
+    bp.type = 'bandpass'; bp.frequency.value = 4000; bp.Q.value = 4;
+    l.connect(lg); lg.connect(am.gain);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + .7); e.gain.setValueAtTime(v, t + 2.4); e.gain.linearRampToValueAtTime(0, t + 3.4);
+    o.connect(bp); bp.connect(am); am.connect(e); e.connect(this.master); o.start(t); l.start(t); o.stop(t + 3.5); l.stop(t + 3.5);
+  },
+  boom() { this.tone(90, 38, 1.1, .1, .7); this.tone(160, 60, .4, .04, .7, 'triangle'); },
   tick() {
     if (!this.ctx || !this.on || mode !== 'play') return;
     const night = ss(170, 230, ph);
-    if (bird.st === 'perch' && now > this.chirpAt) { this.chirpAt = now + rnd(3, 9);
-      const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this.tone(rnd(2600, 3200), rnd(3800, 4600), .09, .05, i * .13); }
-    if (night > .3 && now > this.cricketAt) { this.cricketAt = now + rnd(.8, 2.2);
-      for (let i = 0; i < 3; i++) this.tone(4300, 4250, .05, .012 * night, i * .07); }
+    if (bird.st === 'perch' && now > this.chirpAt) { this.chirpAt = now + rnd(season === 'haru' ? 7 : 3, 10); this.song(); }
+    if (amb('semi') && ph < 150 && now > this.semiAt) { this.semiAt = now + rnd(6, 11); this.semi(.02 * (1 - ss(100, 150, ph))); }
+    const bugs = season === 'aki' ? (amb('mushi') ? 2.6 : night) : season === 'natsu' ? night : 0;
+    if (bugs > .3 && now > this.cricketAt) { this.cricketAt = now + rnd(.6, 2.2) / Math.min(2, bugs);
+      const f = season === 'aki' ? rnd(3600, 4600) : 4300;
+      for (let i = 0; i < 3; i++) this.tone(f, f * .99, .05, .012 * Math.min(1.6, bugs), i * .07); }
   }
 };
 
 // ---- 描画 ----
 function circ(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
 function ell(x, y, rx, ry, c, rot = 0) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); }
+const LEAF_C = ['#d0662e', '#e8a03a', '#c0442e', '#d9b040'];
+const FIRE_C = ['#ffb36b', '#ff7a8a', '#9fe0ff', '#fff1a0', '#c9a0ff'];
+const NYUDO = [[0, 0, 95], [80, -20, 70], [-80, -10, 70], [20, -100, 80], [-40, -170, 60], [40, -200, 55], [-5, -250, 45]];
+const ORION = [[-.9, -1.1, 2.6, '#ffc890'], [.65, -1, 2], [-.25, .05, 1.8], [0, 0, 1.8], [.25, -.05, 1.8], [-.7, 1.2, 1.9], [.8, 1.1, 2.6, '#cfe0ff']];
+
+function bareTree(x, y, len, a, d, w) { // 冬の、葉のない枝（雪つき）
+  const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+  g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+  if (d > 0) { bareTree(x2, y2, len * .74, a - .42 - d * .02, d - 1, w * .68); bareTree(x2, y2, len * .7, a + .38 + d * .03, d - 1, w * .68); }
+  return [x, y, x2, y2, w];
+}
 
 function draw(dt) {
-  const night = ss(150, 260, ph), live = mode === 'play';
+  const night = ss(150, 260, ph), live = mode === 'play', dim = c => mix(c, '#141428', night * .75);
   // 空
   const sky = g.createLinearGradient(0, 0, 0, H * .8);
-  sky.addColorStop(0, ramp([[0, '#5aa7e0'], [70, '#6a9fd6'], [120, '#5a63a3'], [170, '#2c2f63'], [230, '#0f1433'], [300, '#080b22']], ph));
-  sky.addColorStop(1, ramp([[0, '#d4ecf7'], [60, '#f4e4c4'], [110, '#f7a46a'], [150, '#e06f5e'], [190, '#5b4573'], [260, '#1a1d45']], ph));
+  sky.addColorStop(0, ramp([[0, P.sky[0]], [70, '#6a9fd6'], [120, '#5a63a3'], [170, '#2c2f63'], [230, '#0f1433'], [300, '#080b22']], ph));
+  sky.addColorStop(1, ramp([[0, P.sky[1]], [60, '#f4e4c4'], [110, '#f7a46a'], [150, '#e06f5e'], [190, '#5b4573'], [260, '#1a1d45']], ph));
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  if (day && day.weather !== 'はれ') { g.fillStyle = `rgba(170,176,190,${(day.weather === 'ゆき' ? .35 : .18) * (1 - night)})`; g.fillRect(0, 0, W, H); }
 
-  // 星・天の川
+  // 星・天の川・オリオン
   if (night > 0) {
-    for (const s of stars) { const a = night * (.4 + .6 * Math.abs(Math.sin(now / s.tw + s.k * 9))) * ss(s.k * 80 + 170, s.k * 80 + 230, ph);
+    const boost = has('fuyuboshi') ? 1 + ss(350, 380, ph) * .5 : 1;
+    for (const s of stars) { const a = Math.min(1, boost * night * (.4 + .6 * Math.abs(Math.sin(now / s.tw + s.k * 9))) * ss(s.k * 80 + 170, s.k * 80 + 230, ph));
       if (a > .02) circ(s.x, s.y, s.r, `rgba(255,252,235,${a})`); }
     const mw = has('ginga') ? ss(350, 400, ph) : 0;
     if (mw > 0) for (const m of milky) circ(m.x, m.y, m.r, `rgba(220,225,255,${m.a * mw * .7})`);
+    const ori = has('fuyuboshi') ? ss(350, 380, ph) : 0;
+    if (ori > 0) { const ox = W * .42, oy = H * .2, k = 55 * S;
+      for (const [x, y, r, c] of ORION) { const tw = .8 + .2 * Math.sin(now * 2 + x * 9);
+        circ(ox + x * k, oy + y * k, r * 3 * S, `rgba(255,255,240,${.12 * ori})`); circ(ox + x * k, oy + y * k, r * S * tw, c ? mix(c, c, 0).replace('rgb', 'rgba').replace(')', `,${ori})`) : `rgba(255,255,245,${ori})`); } }
   }
   const ichiban = ss(150, 165, ph);
   if (ichiban > 0) { const x = W * .22, y = H * .2; circ(x, y, 7 * S, `rgba(255,240,200,${ichiban * .18})`); circ(x, y, 2.4 * S, `rgba(255,250,230,${ichiban})`); }
@@ -336,36 +456,61 @@ function draw(dt) {
     halo.addColorStop(0, sc.replace('rgb', 'rgba').replace(')', ',.5)')); halo.addColorStop(1, 'rgba(255,200,150,0)');
     g.fillStyle = halo; g.fillRect(sx - sr * 4, sy - sr * 4, sr * 8, sr * 8); circ(sx, sy, sr, sc); }
   const moon = ss(180, 280, ph);
-  if (moon > 0) { const mx = W * lerp(.95, .8, moon), my = lerp(hill(W) - 20 * S, H * .16, moon), mr = 26 * S;
-    const mg = g.createRadialGradient(mx, my, mr, mx, my, mr * 5); mg.addColorStop(0, 'rgba(255,250,220,.22)'); mg.addColorStop(1, 'rgba(255,250,220,0)');
-    g.fillStyle = mg; g.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
-    circ(mx, my, mr, '#fbf3d2'); circ(mx - mr * .3, my - mr * .2, mr * .18, '#ece1b8'); circ(mx + mr * .25, my + mr * .3, mr * .12, '#ece1b8'); }
+  if (moon > 0) { const big = season === 'aki' ? 1.25 : 1, hazy = season === 'haru' ? 2 : 1;
+    const mx = W * lerp(.95, .8, moon), my = lerp(hill(W) - 20 * S, H * .16, moon), mr = 26 * S * big;
+    const mg = g.createRadialGradient(mx, my, mr, mx, my, mr * (5 + hazy * 1.2)); mg.addColorStop(0, `rgba(255,250,220,${.22 + hazy * .04})`); mg.addColorStop(1, 'rgba(255,250,220,0)');
+    g.fillStyle = mg; g.fillRect(mx - mr * 10, my - mr * 10, mr * 20, mr * 20);
+    circ(mx, my, mr, season === 'haru' ? '#f6ecd0' : '#fbf3d2'); circ(mx - mr * .3, my - mr * .2, mr * .18, '#ece1b8'); circ(mx + mr * .25, my + mr * .3, mr * .12, '#ece1b8'); }
 
   // 流れ星
-  if (has('nagare') && quiet > 245 && live && Math.random() < dt / 9) shoot.push({x: rnd(W * .2, W), y: rnd(0, H * .3), t: 0});
+  if (has('nagare') && amb('nagare') && live && Math.random() < dt / 9) shoot.push({x: rnd(W * .2, W), y: rnd(0, H * .3), t: 0});
   for (const s of shoot) { s.t += dt; const k = s.t / .9, x = s.x - k * 260 * S, y = s.y + k * 120 * S;
     const gr = g.createLinearGradient(x, y, x + 90 * S, y - 42 * S); gr.addColorStop(0, `rgba(255,255,240,${1 - k})`); gr.addColorStop(1, 'rgba(255,255,240,0)');
     g.strokeStyle = gr; g.lineWidth = 2 * S; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 90 * S, y - 42 * S); g.stroke(); }
   shoot = shoot.filter(s => s.t < .9);
 
-  // 雲
+  // 花火（夏の夜、遠くで）
+  if (amb('hanabi') && quiet < 330 && live && Math.random() < dt / 3.2)
+    bursts.push({x: rnd(W * .08, W * .45), y: rnd(H * .3, H * .44), t: 0, c: pick(FIRE_C), n: 26 + Math.floor(Math.random() * 14), r: rnd(40, 70) * S, boom: false});
+  for (const b of bursts) { b.t += dt;
+    if (b.t < 1) { const y = lerp(b.y + 140 * S, b.y, b.t); circ(b.x, y, 1.4 * S, `rgba(255,230,180,${.8 * (1 - b.t * .5)})`); continue; }
+    if (!b.boom) { b.boom = true; sfx.boom(); }
+    const k = b.t - 1, e = 1 - (1 - Math.min(1, k / 1.2)) ** 3, a = Math.max(0, 1 - k / 2.2);
+    g.fillStyle = b.c; g.globalAlpha = a;
+    for (let i = 0; i < b.n; i++) { const an = i / b.n * Math.PI * 2; g.beginPath(); g.arc(b.x + Math.cos(an) * b.r * e, b.y + Math.sin(an) * b.r * e + k * k * 8 * S, 1.6 * S, 0, 7); g.fill(); }
+    g.globalAlpha = 1; }
+  bursts = bursts.filter(b => b.t < 3.3);
+
+  // 雲（あきは、うろこ雲）
   const cc = ramp([[0, '#ffffff'], [100, '#ffd9c2'], [150, '#d98a8a'], [200, '#3b3a66'], [260, '#1c2048']], ph);
+  if (season === 'aki' && (mode === 'title' || amb('kumo'))) { g.globalAlpha = (.55 - night * .4) * (mode === 'title' ? 1 : ss(5, 12, quiet));
+    for (const u of uroko) { const x = (u.x * W + now * 4 * S) % (W * 1.1) - W * .05, y = H * u.y;
+      ell(x, y, u.rx * S, u.ry * S, cc, u.rot); }
+    g.globalAlpha = 1; }
   for (const c of clouds) { c.x += c.v * dt; if (c.x > 1.25) { c.x = -.25; c.y = rnd(.06, .4); }
     const x = c.x * W, y = c.y * H, r = 34 * S * c.s; g.globalAlpha = .85 - night * .45;
     ell(x, y, r * 2.2, r * .8, cc); circ(x - r * .8, y - r * .3, r * .9, cc); circ(x + r * .4, y - r * .5, r * 1.1, cc); g.globalAlpha = 1; }
 
+  // 入道雲（なつ）
+  const ny = amb('nyudo') ? (mode === 'title' ? 1 : ss(0, 8, quiet)) : 0;
+  if (ny > 0) { g.globalAlpha = ny * (1 - night * .6); const bx = W * .14, by = H * .6;
+    for (const [x, y, r] of NYUDO) circ(bx + x * S, by + y * S, r * S, '#d6e0ec');
+    for (const [x, y, r] of NYUDO) circ(bx + (x - r * .12) * S, by + (y - r * .14) * S, r * S * .86, '#ffffff');
+    g.globalAlpha = ny * night * .9; for (const [x, y, r] of NYUDO) circ(bx + x * S, by + y * S, r * S, cc);
+    g.globalAlpha = 1; }
+
   // 遠い山
-  g.fillStyle = ramp([[0, '#8fb3cf'], [100, '#a58aa8'], [160, '#57497a'], [230, '#1a1c3c']], ph);
+  g.fillStyle = pc('far1');
   g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, H * .6 - Math.sin(x / W * 5 + 1) * 34 * S - Math.sin(x / W * 13) * 12 * S);
   g.lineTo(W, H); g.fill();
-  g.fillStyle = ramp([[0, '#79a874'], [100, '#7f7e6a'], [160, '#3e3c5a'], [230, '#14172f']], ph);
+  g.fillStyle = pc('far2');
   g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, H * .67 - Math.sin(x / W * 3.2 + 2) * 26 * S);
   g.lineTo(W, H); g.fill();
 
   // カラス
-  if (has('karasu') && quiet > 125 && quiet < 200 && live && !crows.length) { const n = 3 + Math.floor(Math.random() * 3);
+  if (amb('karasu') && quiet < 200 && live && !crows.length) { const n = 3 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++) crows.push({x: -40 - i * 50 * S, y: H * .28 + rnd(-30, 30) * S, v: rnd(55, 70) * S, p: Math.random() * 6}); }
   g.strokeStyle = '#1b1626'; g.lineWidth = 2.2 * S; g.lineCap = 'round';
   for (const c of crows) { c.x += c.v * dt; c.y -= dt * 4 * S; const f = Math.sin(now * 7 + c.p) * 6 * S, w = 10 * S;
@@ -374,36 +519,60 @@ function draw(dt) {
 
   // 丘
   const hg = g.createLinearGradient(0, H * .68, 0, H);
-  hg.addColorStop(0, ramp([[0, '#8cc46a'], [100, '#a2a05a'], [160, '#4a5a4c'], [230, '#18242a']], ph));
-  hg.addColorStop(1, ramp([[0, '#5e9a4a'], [100, '#6a7040'], [160, '#2c3a36'], [230, '#0e161c']], ph));
+  hg.addColorStop(0, pc('hillT')); hg.addColorStop(1, pc('hillB'));
   g.fillStyle = hg; g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, hill(x));
   g.lineTo(W, H); g.fill();
 
   // 木
   const tx = TX(), ty = hill(tx) + 4 * S, sway = Math.sin(now * .6) * 2 * S;
-  const leaf = ramp([[0, '#4f8f3e'], [100, '#5f6e34'], [160, '#2a3b32'], [230, '#0b1519']], ph);
-  const leaf2 = ramp([[0, '#6cae4f'], [100, '#8a8a42'], [160, '#36483a'], [230, '#121e22']], ph);
-  g.fillStyle = ramp([[0, '#6b4a33'], [160, '#3a2a2a'], [230, '#120f17']], ph);
+  const bark = ramp([[0, '#6b4a33'], [160, '#3a2a2a'], [230, '#120f17']], ph);
+  g.fillStyle = bark;
   g.beginPath(); g.moveTo(tx - 16 * S, ty); g.quadraticCurveTo(tx - 6 * S, ty - 90 * S, tx - 10 * S, ty - 190 * S);
   g.lineTo(tx + 12 * S, ty - 190 * S); g.quadraticCurveTo(tx + 8 * S, ty - 90 * S, tx + 20 * S, ty); g.fill();
-  g.lineWidth = 9 * S; g.strokeStyle = g.fillStyle; g.beginPath(); g.moveTo(tx, ty - 140 * S); g.quadraticCurveTo(tx - 60 * S, ty - 160 * S, tx - 110 * S, ty - 175 * S); g.stroke();
-  const blobs = [[-110, -200, 62], [-40, -250, 78], [50, -240, 74], [110, -190, 56], [0, -180, 70], [-70, -170, 52], [70, -170, 52]];
-  for (const [bx, by, r] of blobs) circ(tx + bx * S + sway, ty + by * S, r * S, leaf);
-  for (const [bx, by, r] of blobs) circ(tx + bx * S + sway - r * .22 * S, ty + by * S - r * .25 * S, r * .62 * S, leaf2);
+  g.lineWidth = 9 * S; g.strokeStyle = bark; g.lineCap = 'round'; g.beginPath(); g.moveTo(tx, ty - 140 * S); g.quadraticCurveTo(tx - 60 * S, ty - 160 * S, tx - 110 * S, ty - 175 * S); g.stroke();
+  if (P.tree === 'bare') {
+    const snowC = ramp([[0, '#ffffff'], [100, '#f6e4e2'], [160, '#a2a6c8'], [230, '#5a6288']], ph);
+    g.strokeStyle = bark; bareTree(tx + 1 * S + sway * .3, ty - 186 * S, 72 * S, -Math.PI / 2 - .1, 6, 9 * S);
+    bareTree(tx + 4 * S, ty - 120 * S, 50 * S, -.5, 5, 6 * S); bareTree(tx - 4 * S, ty - 165 * S, 46 * S, -2.4, 4, 5 * S);
+    g.strokeStyle = snowC; g.lineCap = 'round';
+    g.save(); g.translate(0, -2.5 * S); g.globalAlpha = .9; bareTree(tx + 1 * S + sway * .3, ty - 186 * S, 72 * S, -Math.PI / 2 - .1, 3, 3.5 * S);
+    g.lineWidth = 4 * S; g.beginPath(); g.moveTo(tx - 20 * S, ty - 150 * S); g.quadraticCurveTo(tx - 60 * S, ty - 162 * S, tx - 108 * S, ty - 176 * S); g.stroke();
+    g.restore(); g.globalAlpha = 1;
+  } else {
+    const leaf = pc('leaf'), leaf2 = pc('leaf2');
+    const blobs = [[-110, -200, 62], [-40, -250, 78], [50, -240, 74], [110, -190, 56], [0, -180, 70], [-70, -170, 52], [70, -170, 52]];
+    for (const [bx, by, r] of blobs) circ(tx + bx * S + sway, ty + by * S, r * S, leaf);
+    for (const [bx, by, r] of blobs) circ(tx + bx * S + sway - r * .22 * S, ty + by * S - r * .25 * S, r * .62 * S, leaf2);
+    if (season === 'haru' && has('yozakura')) { const glow = ss(350, 380, ph); // 夜桜：月あかりで白く
+      if (glow > 0) { g.globalAlpha = glow * .35; for (const [bx, by, r] of blobs) circ(tx + bx * S + sway - r * .22 * S, ty + by * S - r * .25 * S, r * .62 * S, '#f4eaf4'); g.globalAlpha = 1; } }
+  }
 
   // 人（となりに座っている、だれか）
   const px = tx - 46 * S, py = hill(px), sleep = ss(300, 306, ph), nod = sleep * .35 + Math.sin(now * .8) * .03 * sleep;
-  const skin = ramp([[0, '#f2c9a5'], [160, '#9a7a78'], [230, '#3c3346']], ph), shirt = ramp([[0, '#e8875a'], [160, '#8a4c50'], [230, '#2e2235']], ph);
+  const skin = ramp([[0, '#f2c9a5'], [160, '#9a7a78'], [230, '#3c3346']], ph), shirt = ramp([[0, season === 'fuyu' ? '#5a7fb0' : '#e8875a'], [160, '#6a5060'], [230, '#2e2235']], ph);
   ell(px + 14 * S, py - 6 * S, 22 * S, 6 * S, 'rgba(0,0,0,.12)');
   ell(px + 14 * S, py - 8 * S, 20 * S, 7 * S, ramp([[0, '#3d4a6b'], [230, '#151829']], ph));
-  ell(px, py - 30 * S, 13 * S, 22 * S, shirt, -.12);
+  ell(px, py - 30 * S, 13 * S * (season === 'fuyu' ? 1.15 : 1), 22 * S, shirt, -.12);
+  if (season === 'fuyu') ell(px - 2 * S, py - 50 * S, 10 * S, 4.5 * S, ramp([[0, '#c8453a'], [160, '#7a3a40'], [230, '#2a1a24']], ph), -.1); // マフラー
   g.save(); g.translate(px - 2 * S, py - 52 * S); g.rotate(nod);
   circ(0, -12 * S, 12 * S, skin); g.fillStyle = ramp([[0, '#3a2b27'], [230, '#0e0b12']], ph);
-  g.beginPath(); g.arc(0, -14 * S, 12.5 * S, Math.PI * .95, Math.PI * 2.1); g.fill(); g.restore();
+  g.beginPath(); g.arc(0, -14 * S, 12.5 * S, Math.PI * .95, Math.PI * 2.1); g.fill();
+  if (season === 'natsu') { const straw = ramp([[0, '#ead08a'], [160, '#8a7a6a'], [230, '#2e2a34']], ph); // むぎわらぼうし
+    g.fillStyle = straw; g.beginPath(); g.arc(0, -14 * S, 12.6 * S, Math.PI, 0); g.fill(); ell(0, -13 * S, 20 * S, 4 * S, straw);
+    g.fillStyle = ramp([[0, '#c8453a'], [230, '#2a1a24']], ph); g.fillRect(-12.4 * S, -19 * S, 24.8 * S, 3 * S); }
+  if (season === 'fuyu') { g.fillStyle = ramp([[0, '#e8e2d6'], [160, '#8e8aa0'], [230, '#3a3a50']], ph); // ニット帽
+    g.beginPath(); g.arc(0, -12.5 * S, 13.3 * S, Math.PI, 0); g.fill(); circ(0, -27 * S, 3.8 * S, g.fillStyle); }
+  g.restore();
   if (sleep > .5) { g.fillStyle = '#fff'; g.font = `${14 * S}px "Klee One",sans-serif`;
     for (let i = 0; i < 3; i++) { const k = (now * .4 + i / 3) % 1; g.globalAlpha = Math.sin(k * Math.PI) * sleep * .7;
       g.fillText('z', px + 10 * S + k * 24 * S, py - 72 * S - k * 40 * S); } g.globalAlpha = 1; }
+
+  // 白い息（ふゆ）
+  if (amb('iki') && live && now > puffAt) { puffAt = now + (sleep > .5 ? 4.5 : 3.2); puffs.push({x: px - 16 * S, y: py - 64 * S + sleep * 6 * S, t: 0}); }
+  for (const p of puffs) { p.t += dt; const a = .45 * (1 - p.t / 2.4);
+    if (a > 0) circ(p.x - p.t * 12 * S, p.y - p.t * 7 * S, (3 + p.t * 6) * S, `rgba(255,255,255,${a})`); }
+  puffs = puffs.filter(p => p.t < 2.4);
 
   // ねこ
   const catTarget = px + 46 * S;
@@ -414,14 +583,14 @@ function draw(dt) {
   if (cat.st !== 'away') {
     const cy = hill(cat.x), fur = ramp([[0, '#d98b45'], [160, '#7a4a3a'], [230, '#241a22']], ph), dark = ramp([[0, '#b06a30'], [230, '#1a1219']], ph);
     if (cat.st === 'sleep') {
-      const lift = Math.sin(Math.min(1, cat.stir / 2.2) * Math.PI) * 7 * S; // さわると、ちょっと顔をあげる
-      ell(cat.x, cy - 9 * S, 20 * S, 10 * S + Math.sin(now * 1.6) * .8 * S, fur);
-      const hx = cat.x - 14 * S, hy = cy - 10 * S - lift;
+      const lift = Math.sin(Math.min(1, cat.stir / 2.2) * Math.PI) * 7 * S, long = season === 'natsu' ? 1.35 : 1; // 夏は、ながーくなる
+      ell(cat.x, cy - 9 * S, 20 * S * long, 10 * S * (season === 'natsu' ? .8 : 1) + Math.sin(now * 1.6) * .8 * S, fur);
+      const hx = cat.x - 14 * S * long, hy = cy - 10 * S - lift;
       circ(hx, hy, 8 * S, fur);
       g.fillStyle = fur; g.beginPath(); g.moveTo(hx - 6 * S, hy - 4 * S); g.lineTo(hx - 4 * S, hy - 12 * S); g.lineTo(hx, hy - 6 * S); g.fill();
       g.beginPath(); g.moveTo(hx + 2 * S, hy - 6 * S); g.lineTo(hx + 6 * S, hy - 12 * S); g.lineTo(hx + 7 * S, hy - 3 * S); g.fill();
-      g.strokeStyle = dark; g.lineWidth = 4 * S; g.beginPath(); g.moveTo(cat.x + 18 * S, cy - 6 * S);
-      g.quadraticCurveTo(cat.x + 30 * S, cy - lift * 1.5, cat.x + 10 * S, cy - 2 * S); g.stroke();
+      g.strokeStyle = dark; g.lineWidth = 4 * S; g.beginPath(); g.moveTo(cat.x + 18 * S * long, cy - 6 * S);
+      g.quadraticCurveTo(cat.x + 30 * S * long, cy - lift * 1.5, cat.x + 10 * S * long, cy - 2 * S); g.stroke();
       if (lift > 2 * S) circ(hx - 3 * S, hy, 1.6 * S, '#2a2020');
       else { g.lineWidth = 1.2 * S; g.beginPath(); g.arc(hx - 3 * S, hy, 2 * S, .2, Math.PI - .2); g.stroke(); }
     } else {
@@ -435,19 +604,20 @@ function draw(dt) {
     }
   }
 
-  // 小鳥
-  const perchX = tx - 104 * S + sway, perchY = ty - 180 * S;
-  if (bird.st === 'away' && has('kotori') && quiet > 26 && live) { bird.st = 'come'; bird.t = 0; }
+  // 小鳥（はる：うぐいす / ふゆ：ふくらすずめ）
+  const perchX = tx - 104 * S + sway * (P.tree === 'bare' ? 0 : 1), perchY = ty - 180 * S;
+  if (bird.st === 'away' && has('kotori') && quiet > evOfT('kotori') - 4 && live) { bird.st = 'come'; bird.t = 0; }
   let bx = perchX, by = perchY, flap = false;
   if (bird.st === 'come') { bird.t += dt / 3.5; const k = ss(0, 1, bird.t); bx = lerp(-30, perchX, k); by = lerp(H * .15, perchY, k) - Math.sin(k * Math.PI) * 40 * S; flap = true; if (bird.t >= 1) bird.st = 'perch'; }
   bird.stir = Math.max(0, bird.stir - dt);
   if (bird.st === 'perch' && bird.stir > 0) { by -= Math.sin(bird.stir * Math.PI) * 18 * S; flap = true; } // ぱたぱたっと驚いて、すぐ戻る
-  if (bird.st !== 'away') { const bc = ramp([[0, '#6d8fb8'], [160, '#3c4664'], [230, '#151829']], ph), hop = bird.st === 'perch' && !flap && Math.sin(now * 1.3) > .96 ? -3 * S : 0;
-    ell(bx, by - 7 * S + hop, 8 * S, 6.5 * S, bc); circ(bx - 6 * S, by - 12 * S + hop, 4.6 * S, bc);
-    ell(bx + 1 * S, by - 5 * S + hop, 5 * S, 3.5 * S, ramp([[0, '#f3e2c2'], [230, '#2a2a3a']], ph));
-    g.fillStyle = '#e8a33a'; g.beginPath(); g.moveTo(bx - 10 * S, by - 13 * S + hop); g.lineTo(bx - 14 * S, by - 12 * S + hop); g.lineTo(bx - 10 * S, by - 11 * S + hop); g.fill();
-    circ(bx - 7 * S, by - 13 * S + hop, 1 * S, '#111');
-    if (flap) ell(bx + 2 * S, by - 10 * S, 8 * S, 3 * S, bc, Math.sin(now * 30) * .9); }
+  if (bird.st !== 'away') { const B = S * P.bird[2], bc = ramp([[0, P.bird[0]], [160, '#3c4664'], [230, '#151829']], ph), hop = bird.st === 'perch' && !flap && Math.sin(now * 1.3) > .96 ? -3 * B : 0;
+    ell(bx, by - 7 * B + hop, 8 * B, 6.5 * B, bc); circ(bx - 6 * B, by - 12 * B + hop, 4.6 * B, bc);
+    ell(bx + 1 * B, by - 5 * B + hop, 5 * B, 3.5 * B, ramp([[0, P.bird[1]], [230, '#2a2a3a']], ph));
+    g.fillStyle = season === 'fuyu' ? '#3a2a22' : '#e8a33a'; g.beginPath(); g.moveTo(bx - 10 * B, by - 13 * B + hop); g.lineTo(bx - 13 * B, by - 12 * B + hop); g.lineTo(bx - 10 * B, by - 11 * B + hop); g.fill();
+    if (season === 'fuyu') circ(bx - 6 * B, by - 9.5 * B + hop, 1.5 * B, '#2a2020'); // すずめのほっぺ
+    circ(bx - 7 * B, by - 13 * B + hop, 1 * B, '#111');
+    if (flap) ell(bx + 2 * B, by - 10 * B, 8 * B, 3 * B, bc, Math.sin(now * 30) * .9); }
 
   // ちょうちょ
   const fx = px - 120 * S, fy = hill(fx) - 46 * S;
@@ -456,17 +626,30 @@ function draw(dt) {
   if (bfly.st === 'come') { bfly.t += dt; const up = Math.sin(Math.min(1, bfly.stir / 1.5) * Math.PI) * 40 * S;
     bfly.x = fx + Math.sin(now * .7) * 45 * S + Math.sin(now * 1.9) * 14 * S; bfly.y = fy + Math.sin(now * 1.1) * 24 * S - 10 * S - up;
     bfly.a = Math.min(1, bfly.t / 2) * (1 - ss(200, 230, ph)); }
-  if (bfly.st !== 'away' && bfly.a > .01) { const w = Math.abs(Math.sin(now * 12)) * 7 * S + 1, bcol = ramp([[0, '#fff3a0'], [150, '#e8b07a'], [220, '#5a5070']], ph);
+  if (bfly.st !== 'away' && bfly.a > .01) { const w = Math.abs(Math.sin(now * 12)) * 7 * S + 1, bcol = ramp([[0, season === 'haru' ? '#fff6c8' : '#fff3a0'], [150, '#e8b07a'], [220, '#5a5070']], ph);
     g.globalAlpha = bfly.a; ell(bfly.x - w * .7, bfly.y, w, 6 * S, bcol); ell(bfly.x + w * .7, bfly.y, w, 6 * S, bcol);
     ell(bfly.x, bfly.y, 1.3 * S, 5 * S, '#4a3a2a'); g.globalAlpha = 1; }
 
-  // 草
-  g.strokeStyle = ramp([[0, '#4f8a3c'], [100, '#5c6a34'], [160, '#273630'], [230, '#0a1216']], ph); g.lineWidth = 1.6 * S;
-  for (const b of grass) { const y = hill(b.x) + 6 + b.d * 30 * S, s = Math.sin(now * 1.2 + b.p + b.x / 200) * 4 * S;
-    g.beginPath(); g.moveTo(b.x, y); g.quadraticCurveTo(b.x + s * .3, y - b.h * S * .6, b.x + s, y - b.h * S); g.stroke(); }
+  // 赤とんぼ（あき）
+  const tb = amb('tonbo') && live ? ss(0, 3, quiet - 35) * (1 - ss(150, 190, ph)) : 0;
+  if (tb > 0 && !tonbo.length) tonbo = Array.from({length: 3}, (_, i) => ({bx: -200 + i * 95, by: -110 - i * 25, p: Math.random() * 9}));
+  tonboStir = Math.max(0, tonboStir - dt);
+  if (tb > 0) for (const t of tonbo) {
+    const x = tx + t.bx * S + Math.sin(now * .37 + t.p) * 50 * S + Math.sin(now * 2.3 + t.p * 3) * 12 * S + tonboStir * 60 * S;
+    const y = ty + t.by * S + Math.sin(now * .5 + t.p * 2) * 25 * S - tonboStir * 40 * S;
+    g.globalAlpha = tb; g.strokeStyle = ramp([[0, '#d8432e'], [160, '#7a3a3a'], [230, '#2a1a22']], ph); g.lineWidth = 2.2 * S;
+    g.beginPath(); g.moveTo(x - 9 * S, y); g.lineTo(x + 9 * S, y); g.stroke(); circ(x - 10 * S, y, 2.2 * S, g.strokeStyle);
+    const wf = .75 + Math.sin(now * 40 + t.p) * .25; g.globalAlpha = tb * .45;
+    ell(x - 4 * S, y - 3 * S, 7 * S * wf, 1.8 * S, '#ffffff', -.35); ell(x - 4 * S, y + 3 * S, 7 * S * wf, 1.8 * S, '#ffffff', .35);
+    ell(x - 1 * S, y - 3 * S, 6 * S * wf, 1.6 * S, '#ffffff', -.6); ell(x - 1 * S, y + 3 * S, 6 * S * wf, 1.6 * S, '#ffffff', .6); g.globalAlpha = 1; }
 
-  // 綿毛
-  if (has('wata') && quiet > 45 && quiet < 200 && live && fluff.length < 14 && Math.random() < dt * .5)
+  // 草
+  g.strokeStyle = pc('grass'); g.lineWidth = 1.6 * S;
+  for (const b of grass) { const y = hill(b.x) + 6 + b.d * 30 * S, s = Math.sin(now * 1.2 + b.p + b.x / 200) * 4 * S, h = b.h * S * P.gh;
+    g.beginPath(); g.moveTo(b.x, y); g.quadraticCurveTo(b.x + s * .3, y - h * .6, b.x + s, y - h); g.stroke(); }
+
+  // 綿毛（はる）
+  if (amb('wata') && quiet < 200 && live && fluff.length < 14 && Math.random() < dt * .5)
     fluff.push({x: -10, y: rnd(H * .35, H * .65), vx: rnd(18, 36) * S, vy: rnd(-4, 4) * S, p: Math.random() * 6});
   const fc = ramp([[0, '#ffffff'], [160, '#c8b8c8'], [230, '#6a6a8a']], ph);
   for (const f of fluff) { f.x += f.vx * dt; f.y += (f.vy + Math.sin(now + f.p) * 8 * S) * dt; f.vx = lerp(f.vx, 26 * S, dt * .5); f.vy = lerp(f.vy, 0, dt * .5);
@@ -475,8 +658,26 @@ function draw(dt) {
     g.beginPath(); g.moveTo(f.x, f.y); g.lineTo(f.x, f.y + 8 * S); g.stroke(); g.globalAlpha = 1; }
   fluff = fluff.filter(f => f.x < W + 20 && f.y > -20);
 
-  // ホタル
-  const ff = has('hotaru') && quiet > 215;
+  // 花びら・落ち葉・雪
+  const moving = mode !== 'diary';
+  if (moving && amb('sakura') && fall.length < 60 && Math.random() < dt * 3)
+    fall.push(Math.random() < .7 ? {k: 'petal', x: tx + rnd(-150, 150) * S, y: ty - rnd(170, 260) * S, vx: rnd(10, 30) * S, vy: rnd(14, 28) * S, r: Math.random() * 6, vr: rnd(-2, 2), p: Math.random() * 6}
+      : {k: 'petal', x: -10, y: rnd(H * .1, H * .6), vx: rnd(20, 40) * S, vy: rnd(8, 20) * S, r: Math.random() * 6, vr: rnd(-2, 2), p: Math.random() * 6});
+  if (moving && amb('ochiba') && fall.length < 30 && Math.random() < dt * 1.3)
+    fall.push({k: 'leaf', x: tx + rnd(-150, 150) * S, y: ty - rnd(170, 250) * S, vx: rnd(4, 20) * S, vy: rnd(22, 40) * S, r: Math.random() * 6, vr: rnd(-3, 3), p: Math.random() * 6, c: pick(LEAF_C)});
+  if (moving && amb('yuki') && fall.length < W / 4 && Math.random() < dt * W / 14) {
+    for (let i = 0; i < 2; i++) fall.push({k: 'snow', x: rnd(-.05, 1.05) * W, y: -6, vx: rnd(-4, 10) * S, vy: rnd(20, 42) * S, r: rnd(1.2, 3), vr: 0, p: Math.random() * 6}); }
+  const petalC = ramp([[0, '#f8c4d2'], [100, '#f0b8b8'], [160, '#c8b0c8'], [230, '#d8d0e8']], ph), snowF = ramp([[0, '#ffffff'], [230, '#e2e6f8']], ph);
+  for (const f of fall) {
+    if (moving) { f.x += (f.vx + Math.sin(now * 1.5 + f.p) * 10 * S) * dt; f.y += f.vy * dt; f.r += f.vr * dt; f.vx = lerp(f.vx, f.k === 'snow' ? 4 * S : 16 * S, dt * .3); }
+    if (f.k === 'petal') ell(f.x, f.y, 3.4 * S, 2 * S * Math.abs(Math.sin(f.r)) + .6 * S, petalC, f.r * .5);
+    else if (f.k === 'leaf') ell(f.x, f.y, 5 * S, 2.6 * S * Math.abs(Math.cos(f.r)) + .6 * S, dim(f.c), f.r);
+    else circ(f.x, f.y, f.r * S, snowF);
+  }
+  fall = fall.filter(f => f.y < hill(f.x) + (f.k === 'snow' ? 40 : 8) * S && f.x < W + 20 && f.x > -30);
+
+  // ホタル（なつ）
+  const ff = amb('hotaru');
   flyGlow = lerp(flyGlow, ff ? 1 : 0, Math.min(1, dt * .3));
   if (flyGlow > .01) { if (flies.length < 26) flies.push({b: Math.random() * W, p: Math.random() * 9, s: rnd(.3, .9), x: 0, y: 0});
     for (const f of flies) { f.x = (f.b + Math.sin(now * .2 * f.s + f.p) * 80 * S + now * 6 * f.s) % W; f.y = hill(f.x) - 20 * S - (Math.sin(now * .5 * f.s + f.p * 2) + 1) * 40 * S;
@@ -488,6 +689,7 @@ function draw(dt) {
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(5,6,20,${.12 + night * .35})`);
   g.fillStyle = vg; g.fillRect(0, 0, W, H);
 }
+const evOfT = id => { const e = day && dayEv().find(v => v.id === id); return e ? evT(e) : 1e9; };
 
 // ---- ループ ----
 function frame(ms) {
@@ -497,13 +699,13 @@ function frame(ms) {
     const calm = ss(1.5, 3.5, now - lastInput);
     if (!day.done) quiet += dt * calm;
     ph = quiet;
-    for (const e of EV) if (quiet >= e.t && day.plan.includes(e.id) && !day.lines.includes(e.id)) {
+    for (const e of dayEv()) if (quiet >= evT(e) && day.plan.includes(e.id) && !day.lines.includes(e.id)) {
       day.lines.push(e.id); say(e.say); store();
       if (e.w >= day.w) { day.w = e.w; snapAt = quiet + 4; }
     }
     if (snapAt && quiet >= snapAt && calm > .99) { snapAt = 0; snap(); }
     if (!day.done && quiet >= DAY_END) {
-      day.done = true; day.quiet = quiet; day.end = (seen('yume') ? 'そのまま、ねむってしまった。' : '') + ENDS[Math.floor(Math.random() * ENDS.length)];
+      day.done = true; day.quiet = quiet; day.end = (seen('yume') ? 'そのまま、ねむってしまった。' : '') + pick(ENDS);
       if (!day.img) snap(); store(); say('きょうは、もうおやすみ。', 8); endAt = now + 9;
     }
     if (endAt && now > endAt) { endAt = 0; openDiary(true); }
@@ -514,8 +716,8 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 addEventListener('pagehide', () => { if (day) { day.quiet = quiet; store(); } });
-if (!book.days.some(d => d.lines.length || d.done)) $('diaryBtn').hidden = true;
-resize(); makeClouds(5);
+$('diaryBtn').hidden = !book.days.some(d => d.lines.length || d.done);
+setSeason(REAL); resize(); makeClouds(5);
 requestAnimationFrame(frame);
 }
 </script>
