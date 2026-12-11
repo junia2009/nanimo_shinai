@@ -11,7 +11,12 @@ let anchor = null, menuTimer = 0, sayTimer = 0, savedAt = 0, snapAt = 0, endAt =
 
 const setSeason = s => { season = s; P = {...BASE, ...PALS[s]}; };
 const evList = () => PLACES[day.place].ev[day.season];
-const evT = e => e.id === 'yuki' && day.weather === 'ゆき' ? 3 : e.id === 'tsuki' && day.moon != null ? moonRiseT(day.moon) : e.t;
+// できごとの時間は、日によって、すこしずつずれる（ひるまのものだけ。空の色や、雨や、夜のものは、そのまま）
+const NOJIT = new Set(['ame', 'niji', 'niji2', 'amagaeru', 'tsuchi', 'inu_buruburu', 'yuyake', 'chime', 'kinenbi', 'kirehare', 'asagiri', 'kumorizora', 'kyoufuu']);
+const NEKO_REL = new Set(['akubi', 'koneko', 'negoto', 'kezukuroi', 'shippo', 'mimi', 'meaatta', 'inu_neko']); // ねこがきてからのこと
+const jitT = (id, t) => { if (!day || t <= 5 || t >= 140 || NOJIT.has(id)) return t; const h = hashStr(`${day.seed || 0}~${id}`) % 1000 / 1000; return Math.round(t * (.6 + h * .9)); };
+const evT = e => e.id === 'yuki' && day.weather === 'ゆき' ? 3 : e.id === 'tsuki' && day.moon != null ? moonRiseT(day.moon) : NEKO_REL.has(e.id) ? e.t + jitT('neko', 60) - 60 : jitT(e.id, e.t);
+const dirOf = id => day && hashStr(`${day.seed || 0}^${id}`) % 2 ? 1 : -1; // どっちから、くるか
 const evOfT = id => { const e = day && evList().find(v => v.id === id); return e ? evT(e) : 1e9; };
 const has = id => !!day && day.plan.includes(id);
 const seen = id => !!day && day.lines.includes(id);

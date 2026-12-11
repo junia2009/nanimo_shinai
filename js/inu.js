@@ -64,14 +64,16 @@ function inuWant(live) {
 }
 function inuFox() { // キツネがきたら、なにをしていても、いっしょに
   const cool = k => (dog.cool[k] || -999) < quiet, rest = (k, s) => { dog.cool[k] = quiet + s; }, near = dog.x === null ? inuHome() : dog.x;
-  if (place !== 'umibe' && place !== 'engawa' && fox.st !== 'away' && fox.st !== 'gone' && fox.x > 0 && fox.x < near + 140 * S && cool('fox')) { rest('fox', 1e6); inuNote('inu_kitsune');
+  if (place !== 'umibe' && place !== 'engawa' && fox.st !== 'away' && fox.st !== 'gone' && fox.x > 0 && fox.x < W && Math.abs(fox.x - near) < 140 * S && cool('fox')) { rest('fox', 1e6); inuNote('inu_kitsune');
     return T('fox', (k, dq) => { // キツネと、いっしょに
       if (k.phase === 0) { // キツネの、すこし前を。キツネがふりむいたら、むきあって「あそぼ」
-        if (fox.st === 'look') return {tx: fox.x - 64 * S, act: 'bow', face: 1};
-        if (fox.st === 'walk' && fox.x > -40 * S) return {tx: fox.x - 60 * S, act: 'run', face: -1, keep: 1};
+        const fd = fox.dir || -1;
+        if (fox.st === 'look') return {tx: fox.x + fd * 64 * S, act: 'bow', face: -fd};
+        if (fox.st === 'walk' && fox.x > -40 * S && fox.x < W + 40 * S) return {tx: fox.x + fd * 60 * S, act: 'run', face: fd, keep: 1};
         k.phase = 1; }
-      if (k.phase === 1) { if (dog.x > -70 * S) return {tx: -90 * S, act: 'run', face: -1, fast: 1}; k.phase = 2; k.t = 0; }
-      if (k.phase === 2) { dog.x = -80 * S; if (k.t < 6) return {tx: -80 * S, act: 'run', hide: 1}; k.phase = 3; }
+      const out = (fox.dir || -1) < 0 ? -80 * S : W + 80 * S; // キツネといっしょに、画面のそとへ
+      if (k.phase === 1) { if (Math.abs(dog.x - out) > 10 * S) return {tx: out, act: 'run', fast: 1}; k.phase = 2; k.t = 0; }
+      if (k.phase === 2) { dog.x = out; if (k.t < 6) return {tx: out, act: 'run', hide: 1}; k.phase = 3; }
       return {tx: inuHome(), act: 'stand', face: -1, done: 1, fast: 1}; }); }
   return null;
 }
@@ -87,7 +89,8 @@ function inuWant2(cool, rest, home) {
   if (amb('yuki') && since('yuki') > 2 && since('yuki') < 8 && cool('yuki')) { rest('yuki', 1e6); inuNote('inu_yuki');
     return T('yuki', k => k.t < 13 ? {tx: inuHome() + Math.sin(k.t * 1.3) * 55 * S, act: 'jump', face: Math.cos(k.t * 1.3) > 0 ? 1 : -1, hop: .5, keep: 1} : {tx: inuHome(), act: 'stand', done: 1}); }
   if (place === 'oka' && rabbit.st === 'sit' && since('usagi') > 4 && cool('usagi')) { rest('usagi', 1e6); inuNote('inu_usagi');
-    return T('usagi', k => { if (k.t > 6 && k.t < 7) rabbit.stir = 2; return k.t < 14 ? {tx: rabbit.x + 52 * S, act: 'watch', face: -1, slow: 1} : {tx: inuHome(), act: 'stand', done: 1, slow: 1}; }); }
+    return T('usagi', k => { if (k.t > 6 && k.t < 7) rabbit.stir = 2; if (rabbit.dir < 0) return {tx: inuHome(), act: 'watch', face: 1, done: k.t > 10}; // 右にいるうさぎは、ここから見る
+    return k.t < 14 ? {tx: rabbit.x + 52 * S, act: 'watch', face: -1, slow: 1} : {tx: inuHome(), act: 'stand', done: 1, slow: 1}; }); }
   if (place === 'engawa' && frog.st === 'here' && cool('kaeru')) { rest('kaeru', 80);
     return T('kaeru', k => { // くんくん……ぴょん！
       if (k.phase === 0) { if (k.t > 4 && Math.abs(dog.x - L.stone[0] - 30 * S) < 4 * S && frog.hop > .9) { k.phase = 1; k.t = 0; inuNote('inu_kaeru'); } if (k.t > 16) k.phase = 2;

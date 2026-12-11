@@ -167,7 +167,7 @@ function catMarks(C, x, y, rx, ry) { // 三毛のぶち・さばとらのしま
 }
 function drawCat(dt, live) {
   const target = L.cat;
-  if (cat.st === 'away' && has('neko') && quiet > 50 && live) { cat.st = 'come'; cat.x = W + 40 * S; cat.v = Math.max(45 * S, (cat.x - target) / 10); }
+  if (cat.st === 'away' && has('neko') && quiet > evOfT('neko') - 10 && live) { cat.st = 'come'; cat.x = W + 40 * S; cat.v = Math.max(45 * S, (cat.x - target) / 10); }
   if (cat.st === 'come') { cat.x -= cat.v * dt; if (cat.x <= target) { cat.x = target; cat.st = 'sleep'; } }
   if (cat.st === 'sleep') cat.x = target;
   // ねこのおみやげ：となりの人がねむったら、のびをして、そっと帰っていく
@@ -269,7 +269,7 @@ function drawBird(dt, live, sway) {
 // ---- ちょうちょ ----
 function drawButterfly(dt, live) {
   const [fx, fy] = L.bfly;
-  if (bfly.st === 'away' && has('chou') && quiet > 15 && quiet < 230 && live) { bfly.st = 'come'; bfly.t = 0; }
+  if (bfly.st === 'away' && has('chou') && quiet > evOfT('chou') - 3 && quiet < 230 && live) { bfly.st = 'come'; bfly.t = 0; }
   bfly.stir = Math.max(0, bfly.stir - dt);
   if (bfly.st !== 'come') return;
   bfly.t += dt; const up = Math.sin(Math.min(1, bfly.stir / 1.5) * Math.PI) * 40 * S;
@@ -283,7 +283,7 @@ function drawButterfly(dt, live) {
 
 // ---- 赤とんぼ ----
 function drawTonbo(dt, live) {
-  const tb = amb('tonbo') && live ? ss(0, 3, quiet - 35) * (1 - ss(150, 190, ph)) : 0;
+  const tb = amb('tonbo') && live ? ss(0, 3, since('tonbo')) * (1 - ss(150, 190, ph)) : 0;
   if (tb > 0 && !tonbo.length) tonbo = Array.from({length: 3}, (_, i) => ({bx: -200 + i * 95, by: -110 - i * 25, p: Math.random() * 9}));
   tonboStir = Math.max(0, tonboStir - dt);
   if (tb <= 0) return;
@@ -318,11 +318,13 @@ function drawTanuki(dt, night) {
 
 // ---- うさぎ（おか）：はねてきて、ちょこんと座る ----
 function drawRabbit(dt, live) {
-  if (rabbit.st === 'away' && amb('usagi') && live) { rabbit.st = 'come'; rabbit.x = -20; rabbit.t = 0; }
+  if (rabbit.st === 'away' && amb('usagi') && live) { rabbit.st = 'come'; rabbit.dir = -dirOf('usagi'); rabbit.x = rabbit.dir > 0 ? -20 : W + 20; rabbit.t = 0; }
   if (rabbit.st === 'away') return;
-  const target = Math.max(60 * S, L.px - 175 * S);
+  const off = (hashStr(`${day ? day.seed : 0}usagi`) % 100 / 100 - .5) * 80 * S;
+  const target = rabbit.dir > 0 ? Math.max(60 * S, L.px - 175 * S + off) : Math.min(W - 50 * S, L.tx + 110 * S + off);
   let hopY = 0;
-  if (rabbit.st === 'come') { rabbit.t += dt; rabbit.x += 70 * S * dt; hopY = Math.abs(Math.sin(rabbit.t * 5)) * 14 * S; if (rabbit.x >= target) { rabbit.x = target; rabbit.st = 'sit'; } }
+  if (rabbit.st === 'come') { rabbit.t += dt; rabbit.x += rabbit.dir * 70 * S * dt; hopY = Math.abs(Math.sin(rabbit.t * 5)) * 14 * S; if ((rabbit.x - target) * rabbit.dir >= 0) { rabbit.x = target; rabbit.st = 'sit'; } }
+  g.save(); if (rabbit.dir > 0) { g.translate(rabbit.x * 2, 0); g.scale(-1, 1); } // むいているほうへ
   rabbit.stir = Math.max(0, rabbit.stir - dt);
   const ear = rabbit.stir > 0 ? 1.25 : 1; // さわると、耳がぴんっ
   const x = rabbit.x, y = hill(x) - hopY;
@@ -331,6 +333,7 @@ function drawRabbit(dt, live) {
   circ(x - 9 * S, y - 15 * S, 6.5 * S, fur);
   ell(x - 10 * S, y - 26 * S * ear, 2.4 * S, 9 * S * ear, fur, -.15); ell(x - 6 * S, y - 25 * S * ear, 2.4 * S, 9 * S * ear, fur, .15);
   circ(x - 12 * S, y - 16 * S, 1.2 * S, season === 'fuyu' ? '#c83a3a' : '#1a1418');
+  g.restore();
 }
 
 // ---- カニ（うみべ）：よこあるき ----
@@ -370,7 +373,7 @@ function drawFrog(dt, live) {
 function drawSnail(dt) {
   if (!amb('katatsumuri')) return;
   snail.stir = Math.max(0, snail.stir - dt);
-  const prog = clamp((quiet - 70) / 330, 0, 1), x = L.x0 + 20 * S, y = L.fy - 16 * S - prog * 150 * S;
+  const prog = clamp(since('katatsumuri') / 330, 0, 1), x = L.x0 + 20 * S, y = L.fy - 16 * S - prog * 150 * S;
   const ext = snail.stir > 0 ? .3 : 1; // さわると、きゅっと縮む
   const body = ramp([[0, '#c8b894'], [160, '#6a6070'], [230, '#2a2838']], ph), shell = ramp([[0, '#a8743a'], [160, '#5a4038'], [230, '#1e161c']], ph);
   ell(x, y + 6 * S * ext, 3 * S, 10 * S * ext, body);

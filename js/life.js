@@ -67,11 +67,12 @@ function drawGroundLife(dt, live, night) {
       for (let k = -1; k < 3; k++) ell(x0 + k * W * .8, y, W * .3, 14 * S, `rgba(200,206,225,${.09 * f})`); } }
   if (place === 'mori') drawStream(dt, live, night);
   // キツネ（おか・もり）
-  if (fox.st === 'away' && amb('kitsune') && live) { fox.st = 'walk'; fox.x = W + 40 * S; fox.look = 0; }
-  if (fox.st !== 'away' && fox.st !== 'gone') {
-    if (fox.st === 'walk') { fox.x -= 42 * S * dt; if (fox.x < W * .4 && fox.look === 0) { fox.st = 'look'; fox.look = 5; } if (fox.x < -60 * S) fox.st = 'gone'; }
+  if (fox.st === 'away' && amb('kitsune') && live) { fox.st = 'walk'; fox.dir = dirOf('kitsune'); fox.x = fox.dir < 0 ? W + 40 * S : -40 * S; fox.look = 0; }
+  if (fox.st !== 'away' && fox.st !== 'gone') { const fd = fox.dir || -1;
+    if (fox.st === 'walk') { fox.x += fd * 42 * S * dt; if ((fd < 0 ? fox.x < W * .4 : fox.x > Math.max(W * .2, L.px - 140 * S)) && fox.look === 0) { fox.st = 'look'; fox.look = 5; } if (fd < 0 ? fox.x < -60 * S : fox.x > W + 60 * S) fox.st = 'gone'; }
     else { fox.look -= dt; if (fox.look <= 0) { fox.st = 'walk'; fox.look = -1; } }
     const x = fox.x, y = place === 'mori' ? L.back + 34 * S : hill(x) + 2 * S, k = place === 'mori' ? .85 * S : S, walk = fox.st === 'walk';
+    g.save(); if (fd > 0) { g.translate(x * 2, 0); g.scale(-1, 1); } // 右へいく日は、右むき
     const fur = ramp([[0, '#d8803a'], [160, '#7a4a3a'], [230, '#2a1e24']], ph), wht = ramp([[0, '#f6efe2'], [230, '#4a4a60']], ph), st = walk ? Math.sin(now * 9) * 3 * k : 0;
     g.strokeStyle = ramp([[0, '#3a2a22'], [230, '#0c0a10']], ph); g.lineWidth = 2.4 * k;
     for (const [lx, d] of [[-9, 1], [-5, -1], [8, -1], [12, 1]]) line(x + lx * k, y - 9 * k, x + lx * k + st * d, y);
@@ -83,6 +84,7 @@ function drawGroundLife(dt, live, night) {
     if (look) { ell(hx, hy + 3 * k, 4 * k, 3 * k, wht); circ(hx - 2.4 * k, hy - 1 * k, 1.1 * k, '#141014'); circ(hx + 2.4 * k, hy - 1 * k, 1.1 * k, '#141014'); circ(hx, hy + 2.6 * k, 1 * k, '#141014'); }
     else { g.fillStyle = fur; g.beginPath(); g.moveTo(hx - 2 * k, hy - 3 * k); g.lineTo(hx - 13 * k, hy + 2 * k); g.lineTo(hx - 1 * k, hy + 5 * k); g.fill(); ell(hx - 5 * k, hy + 3 * k, 5 * k, 1.6 * k, wht);
       circ(hx - 3 * k, hy - 1 * k, 1 * k, '#141014'); }
+    g.restore();
   }
   // いぬ：とおくをかけていく
   if (amb('inu')) { const t = since('inu');
