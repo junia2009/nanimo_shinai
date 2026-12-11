@@ -249,3 +249,7 @@ addEventListener('pagehide', () => { if (day) { day.quiet = quiet; store(); } })
 $('diaryBtn').hidden = !book.days.some(d => d.lines.length || d.done);
 setSeason(REAL); resize(); makeClouds(5);
 requestAnimationFrame(frame);
+
+// ---- PWA：一度ひらけば、オフラインでも ----
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
