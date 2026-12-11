@@ -2,8 +2,9 @@
 
 let gust = 0, gustNext = 0, flashAt = -9, flashNext = 0, yawnAt = 0, yawnT = -9;
 const fox = {st: 'away', x: 0, look: 0}, suzu = {stir: 0}, yado = {stir: 0}, bee = {stir: 0};
-function resetLife() { gust = 0; gustNext = 0; flashAt = -9; flashNext = 0; yawnAt = 0; yawnT = -9; fox.st = 'away'; }
+function resetLife() { resetAnimals(); gust = 0; gustNext = 0; flashAt = -9; flashNext = 0; yawnAt = 0; yawnT = -9; fox.st = 'away'; }
 function stirLife() {
+  stirAnimals();
   suzu.stir = 1.6; yado.stir = 3; bee.stir = 1.5;
   if (fox.st === 'walk' && fox.x > 0 && fox.x < W) { fox.st = 'look'; fox.look = Math.max(fox.look, 3); } // キツネは、ぴたっと止まってこっちを見る
 }
@@ -45,6 +46,7 @@ function drawSkyLife(dt, live, night) {
       for (let i = 0; i < 90; i++) { const p = hh(i) * 6.3, q = hh(i + 200), an = p + now * (.5 + q * .5) * (i % 2 ? 1 : -1);
         const x = cx + Math.cos(an) * R * (.3 + q * .7) * (1 + .4 * Math.sin(now * .6 + q * 3)), y = cy + Math.sin(an * 1.3) * R * .4 * (.4 + q * .6);
         g.fillRect(x, y, 2.2 * S, 1.4 * S); } } }
+  drawAnimalsSky(dt, live, night);
   // 白鳥：V字にならんで
   if (amb('hakucho')) { const k = since('hakucho') / 45;
     if (k > 0 && k < 1) { const c = ramp([[0, '#ffffff'], [160, '#c8c4dc'], [230, '#6a6e90']], ph);
@@ -186,6 +188,7 @@ function drawFrontLife(dt, live, night) {
   if (amb('koumori')) { const a = ss(0, 4, since('koumori')) * (1 - ss(235, 260, ph));
     if (a > 0) { g.globalAlpha = a; const c = ramp([[0, '#2a2230'], [230, '#0a0810']], ph);
       for (let i = 0; i < 3; i++) { const x = W * (.35 + .3 * Math.sin(now * .37 + i * 2)) + Math.sin(now * 2.9 + i * 3) * 30 * S, y = H * (.3 + .08 * Math.sin(now * .53 + i)) + Math.sin(now * 3.7 + i) * 16 * S;
+        if (place === 'engawa' && x > L.x0 - 40 * S) continue;
         const f = Math.sin(now * 22 + i) * 5 * S; g.fillStyle = c; g.beginPath(); g.moveTo(x, y);
         for (const s of [-1, 1]) { g.moveTo(x, y); g.lineTo(x + s * 6 * S, y - 3 * S - f); g.lineTo(x + s * 11 * S, y - f * .5); g.lineTo(x + s * 8 * S, y + 1 * S); g.lineTo(x + s * 4 * S, y + 2 * S); }
         g.fill(); circ(x, y, 2.4 * S, c); }

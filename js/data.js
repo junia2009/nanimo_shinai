@@ -152,6 +152,33 @@ const ADD = { // 場所 → 季節 → 足すもの
   mori: {haru: 'kaze kumokage sakana kawasemi kiri', natsu: 'kaze kumokage sakana kawasemi koumori higurashi daisankaku',
     aki: 'kaze kumokage sakana kamo kitsune kiri', fuyu: 'kaze kumokage kamo kitsune'}
 };
+// もっと、いきもの
+const L3 = {
+  hibari: E(30, 'hibari', .5, 4, 'ひばりが、空高くのぼりながら鳴いている。', 'ひばりが、そらたかくでピーチクパーチクないていた。'),
+  kiji: E(70, 'kiji', .3, 5, 'キジが、のっしのっしと歩いている。ケーン。', 'キジが、のっしのっしとあるいていた。ケーンってないた。'),
+  batta: E(30, 'batta', .5, 3, 'バッタが、ぴょーんとはねた。', 'バッタが、ぴょーんぴょーんとはねていた。'),
+  kamakiri: E(40, 'kamakiri', .4, 4, 'カマキリが、草の上でゆらゆらしている。', 'カマキリが、くさのうえで、ゆらゆらしていた。'),
+  mogura: E(90, 'mogura', .25, 6, '土がもこもこ……もぐらが、顔をだした。', 'つちがもこもこして、もぐらがかおをだした。'),
+  kingyo: E(15, 'kingyo', .6, 4, '金魚鉢の金魚が、すいすい。', 'きんぎょばちのきんぎょが、すいすいおよいでいた。'),
+  mejiro: E(45, 'mejiro', .5, 4, 'メジロが、枝から枝へ。チー、チー。', 'メジロが、えだからえだへ、ちょこちょこうごいていた。'),
+  hato: E(60, 'hato', .4, 3, 'ハトが、くびをふりふり歩いている。', 'ハトが、くびをふりふり、にわをあるいていた。'),
+  kumonosu: E(30, 'kumonosu', .5, 3, 'のき下のくもの巣が、きらっと光った。', 'のきしたのくものすが、きらきらひかっていた。'),
+  chidori: E(40, 'chidori', .5, 4, 'チドリが、波にあわせて、ちょこちょこ走る。', 'チドリが、なみにあわせて、ちょこちょこはしっていた。'),
+  hitode: E(20, 'hitode', .5, 2, 'すなの上に、ヒトデがいる。', 'すなのうえに、ヒトデがいた。'),
+  kujira: E(110, 'kujira', .15, 7, '沖で、くじらが潮をふいた。', 'おきで、くじらがしおをふいていた。'),
+  azarashi: E(80, 'azarashi', .15, 7, '海から、アザラシがひょっこり顔をだした。', 'うみから、アザラシがひょっこりかおをだした。'),
+  momonga: E(260, 'momonga', .4, 6, 'ももんがが、木から木へ、すうっととんだ。', 'ももんがが、木から木へ、すうっととんでいった。'),
+  kakkou: E(45, 'kakkou', .5, 3, '遠くで、カッコウが鳴いている。', 'とおくで、カッコウが、カッコーってないていた。'),
+  kaerugassho: E(170, 'kaerugassho', .6, 3, 'カエルの合唱が、はじまった。', 'よるになると、カエルががっしょうしていた。'),
+  amagaeru: E(95, 'amagaeru', 0, 5, '雨あがりに、あまがえるが、ちょこんといる。', 'あめあがりに、あまがえるが、ちょこんとすわっていた。')
+};
+const ADD2 = {
+  oka: {haru: 'hibari kiji mogura amagaeru', natsu: 'batta amagaeru', aki: 'batta kamakiri mogura amagaeru', fuyu: ''},
+  engawa: {haru: 'mejiro hato', natsu: 'kingyo kumonosu', aki: 'kumonosu hato', fuyu: 'mejiro hato'},
+  umibe: {haru: 'chidori hitode kujira', natsu: 'chidori hitode', aki: 'chidori azarashi', fuyu: 'chidori kujira azarashi'},
+  mori: {haru: 'kakkou kaerugassho momonga amagaeru', natsu: 'kakkou kaerugassho amagaeru', aki: 'momonga amagaeru', fuyu: 'momonga'}
+};
+for (const p in ADD2) for (const s in ADD2[p]) if (ADD2[p][s]) PLACES[p].ev[s].push(...ADD2[p][s].split(' ').map(k => L3[k]));
 for (const p in ADD) for (const s in ADD[p]) PLACES[p].ev[s].push(...ADD[p][s].split(' ').map(k => L2[k]), L2.akubi);
 for (const p of Object.values(PLACES)) for (const s in p.ev) p.ev[s].push(...RARE, ...(s === 'haru' || s === 'natsu' ? [shabon] : []), ...(s === 'fuyu' ? [] : [ame, niji]));
 for (const p of Object.values(PLACES)) for (const s in p.ev) p.ev[s].sort((a, b) => a.t - b.t);
@@ -163,7 +190,7 @@ const SEASONS = {
   aki: {name: 'あき', weather: ['はれ', 'はれ', 'はれ', 'くもりときどきはれ', 'あめのちはれ']},
   fuyu: {name: 'ふゆ', weather: ['はれ', 'はれ', 'ゆき']}
 };
-const RAIN_SKIP = ['kumo', 'kumokage', 'tonbi', 'mitsubachi', 'ari', 'inu', 'chou', 'tonbo', 'wata', 'shabon', 'hikoukigumo', 'fusen', 'komorebi', 'tentou']; // 雨の日には、おきないこと
+const RAIN_SKIP = ['kumo', 'kumokage', 'hibari', 'batta', 'tonbi', 'mitsubachi', 'ari', 'inu', 'chou', 'tonbo', 'wata', 'shabon', 'hikoukigumo', 'fusen', 'komorebi', 'tentou']; // 雨の日には、おきないこと
 const DAY_END = 430;
 const ENDS = ['なんにもしなかったけど、いい日だった。', 'きょうは、それだけ。でも、それでいい。', 'またあした、ここにこよう。'];
 const seasonOf = m => m >= 3 && m <= 5 ? 'haru' : m >= 6 && m <= 8 ? 'natsu' : m >= 9 && m <= 11 ? 'aki' : 'fuyu';

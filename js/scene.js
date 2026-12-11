@@ -634,6 +634,7 @@ function draw(dt) {
   const sway = place === 'engawa' ? drawEngawa(dt, live, night) : place === 'umibe' ? drawUmibe(dt, live, night, sun, moon) : place === 'mori' ? drawMori(dt, live, night) : drawOka(dt, live, night);
   drawBehind(dt, live, night); // 人より奥にいるもの
   drawGroundLife(dt, live, night);
+  drawAnimalsGround(dt, live, night);
   const sleep = ss(300, 306, ph);
   drawPerson(L.px, L.py, sleep);
   drawKasa(L.px, L.py);

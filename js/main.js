@@ -39,7 +39,7 @@ function newDay() {
   const weather = pick(SEASONS[season].weather);
   let plan = PLACES[place].ev[season].filter(e => Math.random() < e.p).map(e => e.id);
   if (weather === 'ゆき' && !plan.includes('yuki')) plan.push('yuki');
-  if (weather === 'あめのちはれ') plan = [...plan.filter(id => !RAIN_SKIP.includes(id)), 'ame', 'niji'];
+  if (weather === 'あめのちはれ') plan = [...plan.filter(id => !RAIN_SKIP.includes(id)), 'ame', 'niji', ...(place === 'oka' || place === 'mori' ? ['amagaeru'] : [])];
   if (!plan.includes('neko')) plan = plan.filter(id => id !== 'akubi'); // あくびは、ねこがきた日だけ
   const coat = pick(Object.keys(COATS)), pose = pick(season === 'natsu' ? ['maru', 'kobako', 'hesoten'] : ['maru', 'maru', 'kobako']);
   day = {date: ymd(new Date()), place, season, weather, coat, pose, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
@@ -164,7 +164,7 @@ $('snd').addEventListener('change', e => sfx.set(e.target.checked));
 
 // ---- 音 ----
 const sfx = {
-  ctx: null, master: null, wind: null, sea: null, rain: null, brook: null, on: true, cricketAt: 0, chirpAt: 0, semiAt: 0, furinAt: 0, owlAt: 0, tonbiAt: 0, higuAt: 0, beeAt: 0,
+  ctx: null, master: null, wind: null, sea: null, rain: null, brook: null, on: true, cricketAt: 0, chirpAt: 0, semiAt: 0, furinAt: 0, owlAt: 0, tonbiAt: 0, hibariAt: 0, kijiAt: 0, kakkouAt: 0, geroAt: 0, mejiroAt: 0, chidoriAt: 0, higuAt: 0, beeAt: 0,
   init(on) {
     this.on = on;
     if (this.ctx) { this.set(on); return; }
@@ -212,6 +212,11 @@ const sfx = {
   tonbi() { this.tone(2300, 1700, .9, .028); for (let i = 0; i < 3; i++) this.tone(2000, 1550, .16, .024, 1 + i * .2); }, // ピーヒョロロ
   higurashi() { for (let i = 0; i < 9; i++) this.tone(4900 - i * 60, 4400 - i * 60, .13, .014 * (1 - i / 11), i * .17); }, // カナカナカナ
   rumble() { this.tone(70, 38, 2.6, .09, 1.2, 'triangle'); this.tone(52, 34, 3, .07, 1.4); }, // ゴロゴロ
+  hibari() { const n = 6 + Math.floor(Math.random() * 6); for (let i = 0; i < n; i++) { const f = rnd(2800, 5200); this.tone(f, f * rnd(.8, 1.2), .07, .022, i * .09); } }, // ピーチクパーチク
+  kiji() { this.tone(950, 1250, .13, .05, 0, 'square'); this.tone(1000, 1300, .16, .05, .2, 'square'); }, // ケーン
+  kakkou() { this.tone(760, 740, .26, .045); this.tone(610, 590, .4, .045, .34); }, // カッコー
+  gero() { const f = rnd(260, 400); this.tone(f, f * .8, .08, .014, 0, 'square'); this.tone(f, f * .8, .07, .012, .12, 'square'); },
+  chi(f = 5000) { this.tone(f, f * .9, .07, .025); },
   buzz() { this.tone(225, 235, .7, .01, 0, 'sawtooth'); },
   boom() { this.tone(90, 38, 1.1, .1, .7); this.tone(160, 60, .4, .04, .7, 'triangle'); },
   tick() {
@@ -229,6 +234,12 @@ const sfx = {
     if (amb('fukurou') && now > this.owlAt) { this.owlAt = now + rnd(8, 15); this.hoot(); }
     if (amb('tonbi') && ph < 160 && now > this.tonbiAt) { this.tonbiAt = now + rnd(14, 24); this.tonbi(); }
     if (amb('higurashi') && ph < 190 && now > this.higuAt) { this.higuAt = now + rnd(7, 12); this.higurashi(); }
+    if (amb('hibari') && ph < 150 && now > this.hibariAt) { this.hibariAt = now + rnd(4, 8); this.hibari(); }
+    if (amb('kiji') && since('kiji') < 70 && now > this.kijiAt) { this.kijiAt = now + rnd(10, 18); this.kiji(); }
+    if (amb('kakkou') && ph < 170 && now > this.kakkouAt) { this.kakkouAt = now + rnd(8, 14); this.kakkou(); }
+    if (amb('kaerugassho') && now > this.geroAt) { this.geroAt = now + rnd(.15, .9); this.gero(); }
+    if (amb('mejiro') && ph < 160 && now > this.mejiroAt) { this.mejiroAt = now + rnd(4, 8); this.chi(); this.chi(5200); }
+    if (amb('chidori') && ph < 170 && now > this.chidoriAt) { this.chidoriAt = now + rnd(4, 9); this.chi(3600); this.tone(3500, 3100, .06, .02, .15); }
     if (amb('mitsubachi') && ph < 140 && now > this.beeAt) { this.beeAt = now + rnd(3, 7); this.buzz(); }
     const bugs = umi ? 0 : season === 'aki' ? (amb('mushi') ? 2.6 : night) : season === 'natsu' ? night : 0;
     if (bugs > .3 && now > this.cricketAt) { this.cricketAt = now + rnd(.6, 2.2) / Math.min(2, bugs);
