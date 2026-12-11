@@ -31,14 +31,17 @@ const ymd = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const jdate = s => { const [y, m, d] = s.split('-').map(Number); const w = '日月火水木金土'[new Date(y, m - 1, d).getDay()]; return `${m}月${d}日（${w}）`; };
 const dSeason = d => SEASONS[d.season] ? d.season : seasonOf(Number(String(d.date).split('-')[1]));
 const dPlace = d => PLACES[d.place] ? d.place : 'oka';
+const catText = (d, id, s) => id === 'neko' && d && COATS[d.coat] ? s.replace('ねこ', COATS[d.coat].name) : s; // その日のねこの毛色で
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 // ---- 一日のはじまり ----
 function newDay() {
   const weather = pick(SEASONS[season].weather);
-  const plan = PLACES[place].ev[season].filter(e => Math.random() < e.p).map(e => e.id);
+  let plan = PLACES[place].ev[season].filter(e => Math.random() < e.p).map(e => e.id);
   if (weather === 'ゆき' && !plan.includes('yuki')) plan.push('yuki');
-  day = {date: ymd(new Date()), place, season, weather, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
+  if (weather === 'あめのちはれ') plan = [...plan.filter(id => !RAIN_SKIP.includes(id)), 'ame', 'niji'];
+  const coat = pick(Object.keys(COATS));
+  day = {date: ymd(new Date()), place, season, weather, coat, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
   book.days.push(day); if (book.days.length > 60) book.days.shift();
   store();
 }
@@ -84,7 +87,7 @@ function say(text, sec = 7) { const el = $('say'); el.textContent = text; el.cla
 function diaryText(d) {
   const list = PLACES[dPlace(d)].ev[dSeason(d)];
   const evs = d.lines.map(id => list.find(e => e.id === id) || ALL_EV.find(e => e.id === id)).filter(Boolean);
-  const ls = evs.filter(e => !e.hide).map(e => e.line);
+  const ls = evs.filter(e => !e.hide).map(e => catText(d, e.id, e.line));
   if (!ls.length) return evs.length ? 'ぼんやり、そとをながめていた。' + (d.end || '') : 'きょうは、ただぼんやりした。それでいい。';
   return ls.join('') + (d.end || '');
 }
@@ -160,7 +163,7 @@ $('snd').addEventListener('change', e => sfx.set(e.target.checked));
 
 // ---- 音 ----
 const sfx = {
-  ctx: null, master: null, wind: null, sea: null, on: true, cricketAt: 0, chirpAt: 0, semiAt: 0, furinAt: 0,
+  ctx: null, master: null, wind: null, sea: null, rain: null, brook: null, on: true, cricketAt: 0, chirpAt: 0, semiAt: 0, furinAt: 0, owlAt: 0,
   init(on) {
     this.on = on;
     if (this.ctx) { this.set(on); return; }
@@ -172,7 +175,7 @@ const sfx = {
       const noise = (freq, gain) => { const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
         const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = freq; const gn = c.createGain(); gn.gain.value = gain;
         src.connect(lp); lp.connect(gn); gn.connect(this.master); src.start(Math.random()); return gn; };
-      this.wind = noise(500, .12); this.sea = noise(900, 0);
+      this.wind = noise(500, .12); this.sea = noise(900, 0); this.rain = noise(3200, 0); this.brook = noise(1700, 0);
       const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .08; lg.gain.value = .07;
       lfo.connect(lg); lg.connect(this.wind.gain); lfo.start();
     } catch (e) { this.ctx = null; }
@@ -203,17 +206,22 @@ const sfx = {
     e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + .7); e.gain.setValueAtTime(v, t + 2.4); e.gain.linearRampToValueAtTime(0, t + 3.4);
     o.connect(bp); bp.connect(am); am.connect(e); e.connect(this.master); o.start(t); l.start(t); o.stop(t + 3.5); l.stop(t + 3.5);
   },
+  hoot() { this.tone(430, 390, .32, .05); this.tone(450, 380, .5, .045, .6); }, // ホウ、ホウ
+  drum() { for (let i = 0; i < 12; i++) this.tone(1300, 700, .025, .05 * (1 - i / 16), i * .055, 'triangle'); }, // コココココ
   boom() { this.tone(90, 38, 1.1, .1, .7); this.tone(160, 60, .4, .04, .7, 'triangle'); },
   tick() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime, umi = place === 'umibe';
     this.sea.gain.setTargetAtTime(umi ? .05 + .12 * Math.max(0, Math.sin(now * .9 + .6)) : 0, t, .25); // 波：よせては、かえす
-    this.wind.gain.setTargetAtTime(umi ? .05 : .12, t, .5);
+    this.wind.gain.setTargetAtTime(umi ? .05 : place === 'mori' ? .07 : .12, t, .5);
+    this.rain.gain.setTargetAtTime(rainNow() * .1, t, .5); // しとしと
+    this.brook.gain.setTargetAtTime(place === 'mori' ? .045 + .02 * Math.sin(now * 1.7) + .01 * Math.sin(now * 4.3) : 0, t, .2); // せせらぎ
     if (!this.on || mode !== 'play') return;
     const night = ss(170, 230, ph);
     if (bird.st === 'perch' && now > this.chirpAt) { this.chirpAt = now + rnd(season === 'haru' ? 7 : 3, 10); this.song(); }
     if (amb('semi') && ph < 150 && now > this.semiAt) { this.semiAt = now + rnd(6, 11); this.semi(.02 * (1 - ss(100, 150, ph))); }
     if (amb('furin') && now > this.furinAt) { this.furinAt = now + rnd(5, 13); this.furin(); }
+    if (amb('fukurou') && now > this.owlAt) { this.owlAt = now + rnd(8, 15); this.hoot(); }
     const bugs = umi ? 0 : season === 'aki' ? (amb('mushi') ? 2.6 : night) : season === 'natsu' ? night : 0;
     if (bugs > .3 && now > this.cricketAt) { this.cricketAt = now + rnd(.6, 2.2) / Math.min(2, bugs);
       const f = season === 'aki' ? rnd(3600, 4600) : 4300;
@@ -230,7 +238,7 @@ function frame(ms) {
     if (!day.done) quiet += dt * calm;
     ph = quiet;
     for (const e of evList()) if (quiet >= evT(e) && day.plan.includes(e.id) && !day.lines.includes(e.id)) {
-      day.lines.push(e.id); say(e.say); store();
+      day.lines.push(e.id); say(catText(day, e.id, e.say)); store();
       if (e.w >= day.w) { day.w = e.w; snapAt = quiet + 4; }
     }
     if (snapAt && quiet >= snapAt && calm > .99) { snapAt = 0; snap(); }

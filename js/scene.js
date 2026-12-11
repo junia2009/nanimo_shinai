@@ -47,6 +47,7 @@ let flyGlow = 0, tonboStir = 0, puffAt = 0, seaGlow = 0, furinStir = 0, akariGlo
 function resetScene() {
   cat.st = bird.st = bfly.st = crab.st = frog.st = rabbit.st = 'away'; tanu.peek = 1; akariGlow = 0; flyGlow = 0; seaGlow = 0;
   fluff = []; crows = []; geese = []; gulls = []; shoot = []; fall = []; puffs = []; bursts = []; tonbo = []; flies = [];
+  resetMore();
 }
 function stirScene() { // さわったとき：みんな、ちょっとだけ反応する
   if (cat.st === 'sleep') cat.stir = 2.2;
@@ -59,6 +60,7 @@ function stirScene() { // さわったとき：みんな、ちょっとだけ反
   if (amb('furin')) sfx.furin();
   for (const f of fluff) { f.vx += rnd(20, 60) * S; f.vy -= rnd(10, 30) * S; }
   for (const f of fall) f.vx += rnd(15, 45) * S;
+  stirMore();
 }
 
 // ---- 場所ごとの配置 ----
@@ -71,6 +73,12 @@ function layout() {
     L = {x0, fy, gy, ey, k, tx, ty, px, py: fy, ground: x => x >= x0 - 12 * S ? fy : gl, field: () => gl, ffMax: x0,
       perch: [tx - 104 * S * k, ty - 180 * S * k], bfly: [W * (narrow ? .2 : .28), gy - 6 * S], tonbo: [tx + 70 * S, gy - 70 * S],
       focus: [px - 130 * S, fy + 46 * S], sun: [.3, .1, H * .62], moon: [.04, .2, H * .6], cat: px + 52 * S, stone: [x0 - 40 * S, fy + 16 * S]};
+  } else if (place === 'mori') {
+    const gr = x => H * (.79 + .012 * Math.sin(x / W * 4 + 1)), px = W * (narrow ? .54 : .58), tr = W * (narrow ? .9 : .85), by = H * .37;
+    L = {px, py: gr(px) - 24 * S, ground: gr, field: gr, ffMax: W, trunk: tr, back: H * .7, branchY: by,
+      perch: [tr - 158 * S, by - 11 * S], owl: [tr - 60 * S, by - 7 * S], bfly: [W * .3, H * .66], tonbo: [W * .3, H * .5],
+      focus: [px - 40 * S, gr(px) + 30 * S], sun: [.3, .16, H * .5], moon: [.1, .42, H * .48], cat: px + 54 * S,
+      tx: W * .45, ty: H * .62, k: 2};
   } else if (place === 'umibe') {
     const hz = H * .58, gr = x => H * (.80 + .1 * (x / W - .62) ** 2), px = W * (narrow ? .58 : .62);
     L = {hz, px, py: gr(px), ground: gr, field: gr, ffMax: 0, shore: x => H * .705 + Math.sin(x / W * 5 + 1) * 5 * S,
@@ -139,6 +147,14 @@ function drawPerson(px, py, sleep) {
 }
 
 // ---- ねこ ----
+const r3 = c => ramp([[0, c[0]], [160, c[1]], [230, c[2]]], ph), r2 = c => ramp([[0, c[0]], [230, c[1]]], ph);
+function catMarks(C, x, y, rx, ry) { // 三毛のぶち・さばとらのしま
+  if (!C.patch && !C.stripe) return;
+  g.save(); g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.clip();
+  if (C.patch) { circ(x + rx * .35, y - ry * .3, ry * .9, r2(C.patch)); circ(x - rx * .4, y + ry * .2, ry * .6, r2(C.patch2)); }
+  else { g.strokeStyle = r2(C.stripe); g.lineWidth = 2.2 * S; for (let i = -2; i <= 2; i++) line(x + i * rx * .3, y - ry, x + i * rx * .3 + 3 * S, y + ry * .3); }
+  g.restore();
+}
 function drawCat(dt, live) {
   const target = L.cat;
   if (cat.st === 'away' && has('neko') && quiet > 50 && live) { cat.st = 'come'; cat.x = W + 40 * S; cat.v = Math.max(45 * S, (cat.x - target) / 10); }
@@ -146,12 +162,13 @@ function drawCat(dt, live) {
   if (cat.st === 'sleep') cat.x = target;
   cat.stir = Math.max(0, cat.stir - dt);
   if (cat.st === 'away') return;
-  const cy = L.ground(cat.x), fur = ramp([[0, '#d98b45'], [160, '#7a4a3a'], [230, '#241a22']], ph), dark = ramp([[0, '#b06a30'], [230, '#1a1219']], ph);
+  const C = COATS[day && day.coat] || COATS.chatora, cy = L.ground(cat.x), fur = r3(C.fur), dark = ramp([[0, C.dark[0]], [230, C.dark[1]]], ph);
   if (cat.st === 'sleep') {
     const lift = Math.sin(Math.min(1, cat.stir / 2.2) * Math.PI) * 7 * S, long = season === 'natsu' ? 1.35 : 1; // 夏は、ながーくなる
-    ell(cat.x, cy - 9 * S, 20 * S * long, 10 * S * (season === 'natsu' ? .8 : 1) + Math.sin(now * 1.6) * .8 * S, fur);
+    const brx = 20 * S * long, bry = 10 * S * (season === 'natsu' ? .8 : 1) + Math.sin(now * 1.6) * .8 * S;
+    ell(cat.x, cy - 9 * S, brx, bry, fur); catMarks(C, cat.x, cy - 9 * S, brx, bry);
     const hx = cat.x - 14 * S * long, hy = cy - 10 * S - lift;
-    circ(hx, hy, 8 * S, fur);
+    circ(hx, hy, 8 * S, fur); if (C.patch) { g.save(); g.beginPath(); g.arc(hx, hy, 8 * S, 0, 7); g.clip(); circ(hx + 4 * S, hy - 5 * S, 5 * S, r2(C.patch2)); g.restore(); }
     g.fillStyle = fur; g.beginPath(); g.moveTo(hx - 6 * S, hy - 4 * S); g.lineTo(hx - 4 * S, hy - 12 * S); g.lineTo(hx, hy - 6 * S); g.fill();
     g.beginPath(); g.moveTo(hx + 2 * S, hy - 6 * S); g.lineTo(hx + 6 * S, hy - 12 * S); g.lineTo(hx + 7 * S, hy - 3 * S); g.fill();
     g.strokeStyle = dark; g.lineWidth = 4 * S; g.beginPath(); g.moveTo(cat.x + 18 * S * long, cy - 6 * S);
@@ -160,7 +177,7 @@ function drawCat(dt, live) {
     else { g.lineWidth = 1.2 * S; g.beginPath(); g.arc(hx - 3 * S, hy, 2 * S, .2, Math.PI - .2); g.stroke(); }
   } else {
     const step = Math.sin(now * 8) * 3 * S;
-    ell(cat.x, cy - 16 * S, 18 * S, 8 * S, fur);
+    ell(cat.x, cy - 16 * S, 18 * S, 8 * S, fur); catMarks(C, cat.x, cy - 16 * S, 18 * S, 8 * S);
     g.strokeStyle = fur; g.lineWidth = 4 * S;
     line(cat.x - 10 * S, cy - 12 * S, cat.x - 10 * S + step, cy - 1 * S); line(cat.x + 10 * S, cy - 12 * S, cat.x + 10 * S - step, cy - 1 * S);
     const hx = cat.x - 18 * S; circ(hx, cy - 24 * S, 8 * S, fur);
@@ -317,7 +334,8 @@ function drawSky(dt, live, night) {
   sky.addColorStop(0, ramp([[0, P.sky[0]], [70, '#6a9fd6'], [120, '#5a63a3'], [170, '#2c2f63'], [230, '#0f1433'], [300, '#080b22']], ph));
   sky.addColorStop(1, ramp([[0, P.sky[1]], [60, '#f4e4c4'], [110, '#f7a46a'], [150, '#e06f5e'], [190, '#5b4573'], [260, '#1a1d45']], ph));
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  if (day && day.weather !== 'はれ') { g.fillStyle = `rgba(170,176,190,${(day.weather === 'ゆき' ? .35 : .18) * (1 - night)})`; g.fillRect(0, 0, W, H); }
+  const rain = rainNow();
+  if (day && day.weather !== 'はれ') { g.fillStyle = `rgba(160,166,182,${(day.weather === 'ゆき' ? .35 : day.weather === 'あめのちはれ' ? .1 + rain * .4 : .18) * (1 - night)})`; g.fillRect(0, 0, W, H); }
   if (night > 0) {
     const boost = has('fuyuboshi') ? 1 + ss(350, 380, ph) * .5 : 1;
     for (const s of stars) { const a = Math.min(1, boost * night * (.4 + .6 * Math.abs(Math.sin(now / s.tw + s.k * 9))) * ss(s.k * 80 + 170, s.k * 80 + 230, ph));
@@ -335,12 +353,13 @@ function drawSky(dt, live, night) {
   const sunT = clamp(ph / 175, 0, 1), sun = {x: W * lerp(L.sun[0], L.sun[1], sunT), y: lerp(H * .18, L.sun[2], sunT ** 1.6), c: ramp([[0, '#fff6d8'], [90, '#ffd48a'], [150, '#ff8a55']], ph), on: sunT < 1};
   if (sun.on) { const sr = 36 * S, halo = g.createRadialGradient(sun.x, sun.y, sr * .5, sun.x, sun.y, sr * 4);
     halo.addColorStop(0, sun.c.replace('rgb', 'rgba').replace(')', ',.5)')); halo.addColorStop(1, 'rgba(255,200,150,0)');
-    g.fillStyle = halo; g.fillRect(sun.x - sr * 4, sun.y - sr * 4, sr * 8, sr * 8); circ(sun.x, sun.y, sr, sun.c); }
+    g.globalAlpha = 1 - rain * .85; g.fillStyle = halo; g.fillRect(sun.x - sr * 4, sun.y - sr * 4, sr * 8, sr * 8); circ(sun.x, sun.y, sr, sun.c); g.globalAlpha = 1; }
   const mt = ss(180, 280, ph), moon = {t: mt, x: W * lerp(L.moon[0], L.moon[1], mt), y: lerp(L.moon[2], H * .16, mt)};
   if (mt > 0) { const big = season === 'aki' ? 1.25 : 1, hazy = season === 'haru' ? 2 : 1, mr = 26 * S * big;
     const mg = g.createRadialGradient(moon.x, moon.y, mr, moon.x, moon.y, mr * (5 + hazy * 1.2)); mg.addColorStop(0, `rgba(255,250,220,${.22 + hazy * .04})`); mg.addColorStop(1, 'rgba(255,250,220,0)');
     g.fillStyle = mg; g.fillRect(moon.x - mr * 10, moon.y - mr * 10, mr * 20, mr * 20);
     circ(moon.x, moon.y, mr, season === 'haru' ? '#f6ecd0' : '#fbf3d2'); circ(moon.x - mr * .3, moon.y - mr * .2, mr * .18, '#ece1b8'); circ(moon.x + mr * .25, moon.y + mr * .3, mr * .12, '#ece1b8'); }
+  drawNiji(night);
   // 流れ星
   if (amb('nagare') && live && Math.random() < dt / 9) shoot.push({x: rnd(W * .2, W), y: rnd(0, H * .3), t: 0});
   for (const s of shoot) { s.t += dt; const k = s.t / .9, x = s.x - k * 260 * S, y = s.y + k * 120 * S;
@@ -362,9 +381,13 @@ function drawSky(dt, live, night) {
   if (season === 'aki' && amb('kumo')) { g.globalAlpha = (.55 - night * .4) * (mode === 'title' ? 1 : ss(5, 12, quiet));
     for (const u of uroko) ell((u.x * W + now * 4 * S) % (W * 1.1) - W * .05, H * u.y, u.rx * S, u.ry * S, cc, u.rot);
     g.globalAlpha = 1; }
-  for (const c of clouds) { c.x += c.v * dt; if (c.x > 1.25) { c.x = -.25; c.y = rnd(.06, .4); }
-    const x = c.x * W, y = c.y * H, r = 34 * S * c.s; g.globalAlpha = .85 - night * .45;
-    ell(x, y, r * 2.2, r * .8, cc); circ(x - r * .8, y - r * .3, r * .9, cc); circ(x + r * .4, y - r * .5, r * 1.1, cc); g.globalAlpha = 1; }
+  const gray = ramp([[0, '#a2a8b0'], [100, '#aaa2a4'], [160, '#5a5870'], [230, '#1c2040']], ph);
+  for (const c of clouds) { c.x += c.v * dt * (1 + rain); if (c.x > 1.25) { c.x = -.25; c.y = rnd(.06, .4); }
+    const x = c.x * W, y = c.y * H, r = 34 * S * c.s * (1 + rain * .35);
+    for (const [col, a] of [[cc, (.85 - night * .45) * (1 - rain)], [gray, .92 * rain]]) if (a > .01) { g.globalAlpha = a;
+      ell(x, y, r * 2.2, r * .8, col); circ(x - r * .8, y - r * .3, r * .9, col); circ(x + r * .4, y - r * .5, r * 1.1, col); }
+    g.globalAlpha = 1; }
+  drawRareSky(dt, night);
   const ny = amb('nyudo') ? (mode === 'title' ? 1 : ss(0, 8, quiet)) : 0;
   if (ny > 0) { g.globalAlpha = ny * (1 - night * .6); const bx = W * .14, by = place === 'umibe' ? L.hz : H * .6;
     for (const [x, y, r] of NYUDO) circ(bx + x * S, by + y * S, r * S, '#d6e0ec');
@@ -588,9 +611,11 @@ function draw(dt) {
   layout();
   const night = ss(150, 260, ph), live = mode === 'play';
   const {sun, moon} = drawSky(dt, live, night);
-  const sway = place === 'engawa' ? drawEngawa(dt, live, night) : place === 'umibe' ? drawUmibe(dt, live, night, sun, moon) : drawOka(dt, live, night);
+  const sway = place === 'engawa' ? drawEngawa(dt, live, night) : place === 'umibe' ? drawUmibe(dt, live, night, sun, moon) : place === 'mori' ? drawMori(dt, live, night) : drawOka(dt, live, night);
+  drawBehind(dt, live, night); // 人より奥にいるもの
   const sleep = ss(300, 306, ph);
   drawPerson(L.px, L.py, sleep);
+  drawKasa(L.px, L.py);
   // 白い息
   if (amb('iki') && live && now > puffAt) { puffAt = now + (sleep > .5 ? 4.5 : 3.2); puffs.push({x: L.px - 16 * S, y: L.py - 64 * S + sleep * 6 * S, t: 0}); }
   for (const p of puffs) { p.t += dt; const a = .45 * (1 - p.t / 2.4); if (a > 0) circ(p.x - p.t * 12 * S, p.y - p.t * 7 * S, (3 + p.t * 6) * S, `rgba(255,255,255,${a})`); }
@@ -600,8 +625,11 @@ function draw(dt) {
   if (place === 'oka') { drawButterfly(dt, live); drawTonbo(dt, live); drawRabbit(dt, live); }
   if (place === 'engawa') { drawButterfly(dt, live); drawFrog(dt, live); drawSnail(dt); }
   if (place === 'umibe') drawCrab(dt, live);
+  if (place === 'mori') { drawButterfly(dt, live); drawMoriFront(dt, live, night); }
   drawGrass();
+  drawFront(dt, live, night); // てまえのもの
   drawFalling(dt, live, night);
+  drawRain(dt, night);
   const vg = g.createRadialGradient(W / 2, H * .6, Math.min(W, H) * .3, W / 2, H * .6, Math.max(W, H) * .8);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(5,6,20,${.12 + night * .35})`);
   g.fillStyle = vg; g.fillRect(0, 0, W, H);

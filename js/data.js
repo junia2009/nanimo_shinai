@@ -48,20 +48,42 @@ const yuhi = E(95, 'yuyake', 1, 5, '夕日が、海にしずんでいく。', '�
 const toudai = E(170, 'toudai', 1, 4, '灯台のあかりが、まわりはじめた。', 'とうだいのあかりが、くるくるまわっていた。');
 const tsukiUmi = E(195, 'tsuki', 1, 6, '月の光が、海に道をつくっている。', 'つきのひかりが、うみにみちをつくっていた。');
 const umiCommon = [nami, umineko, kani, nekoUmi, yuhi, hoshi, toudai, tsukiUmi, nagare(250, .6), yume];
+const iruka = E(140, 'iruka', .35, 6, '沖で、イルカがはねた。', 'おきで、イルカがはねていた。');
+
+// もりで
+const seseragi = E(3, 'seseragi', 1, 1, '小川が、さらさら流れている。', 'おがわが、さらさらながれていた。');
+const komorebi = E(5, 'komorebi', 1, 2, '木もれ日が、ゆれている。', 'こもれびが、きらきらゆれていた。');
+const kitsutsuki = E(40, 'kitsutsuki', .6, 3, 'どこかで、キツツキが木をたたいている。', 'キツツキが、コンコンコンって木をたたいていた。');
+const nekoMori = neko(.4, 'ねこがやってきて、切り株のそばでまるくなった。', 'ねこがきて、きりかぶのそばでまるくなった。');
+const shika = p => E(110, 'shika', p, 6, 'しかが、小川の水をのみにきた。', 'しかが、おがわにみずをのみにきた。');
+const yuyakeMori = E(95, 'yuyake', 1, 4, '木のあいだから、夕日がさしこむ。', '木のあいだから、ゆうひがさしこんだ。');
+const hoshiMori = E(165, 'hoshi', 1, 4, 'こずえのすきまに、星がひとつ。', 'こずえのすきまに、ほしがひかっていた。');
+const fukurou = p => E(205, 'fukurou', p, 6, 'ふくろうが、ホウ、ホウと鳴いた。', 'ふくろうが、ホウホウとないていた。');
+const moriCommon = [seseragi, kitsutsuki, nekoMori, yuyakeMori, hoshiMori, yume];
+
+// 雨の日（はれるまで）
+const ame = E(2, 'ame', 0, 2, '雨が、しとしとふっている。', 'あめが、しとしとふっていた。');
+const niji = E(78, 'niji', 0, 7, '雨があがって、虹がでた。', 'あめがやんで、にじがでた。');
+// たまにしか、おきないこと
+const RARE = [E(70, 'hikoukigumo', .25, 4, '飛行機雲が、空に一本。', 'ひこうきぐもが、そらにまっすぐのびていった。'),
+  E(85, 'fusen', .15, 6, '赤い風船が、空にのぼっていく。', 'あかいふうせんが、そらへのぼっていった。'),
+  E(140, 'kikyu', .12, 6, '遠くに、気球がうかんでいる。', 'とおくに、ききゅうがうかんでいた。')];
+const shabon = E(40, 'shabon', .2, 5, 'しゃぼん玉が、どこからか、とんできた。', 'どこからか、しゃぼんだまがとんできた。');
+const tentou = E(25, 'tentou', .5, 3, 'てんとうむしが、草の先までのぼっていく。', 'てんとうむしが、くさのさきっぽまでのぼっていた。');
 
 const PLACES = {
   oka: {name: 'おか', ev: {
-    haru: [kumo, E(10, 'sakura', 1, 3, 'さくらの花びらが、ひらひら。', 'さくらのはなびらが、ひらひらちっていた。'), chou(18, .8), uguisu,
+    haru: [kumo, tentou, E(10, 'sakura', 1, 3, 'さくらの花びらが、ひらひら。', 'さくらのはなびらが、ひらひらちっていた。'), chou(18, .8), uguisu,
       E(45, 'wata', .6, 2, '綿毛が、風にのってきた。', 'たんぽぽのわたげが、とんでいった。'),
       neko(.65, 'ねこがやってきて、となりでまるくなった。', 'ねこがきて、となりでまるくなってねた。'), yuyake, karasu(.5), hoshi, tsuki.haru, nagare(245, .5), tanuki(.4), yume,
       E(360, 'yozakura', .6, 7, '月あかりに、さくらが白くひかっている。', 'よるのさくらが、しろくひかって、きれいだった。')],
-    natsu: [nyudo, semi, chou(18, .7), kotori(30, .6),
+    natsu: [nyudo, semi, tentou, chou(18, .7), kotori(30, .6),
       neko(.65, 'ねこがやってきて、こかげでのびている。', 'ねこがきて、こかげでながーくなってねた。'), yuyake, hoshi, tsuki.natsu, hotaru(.7), hanabi(.6), nagare(265, .5), yume, ginga(.6)],
     aki: [urokoEv, ochiba, E(35, 'tonbo', .75, 3, '赤とんぼが、すいすい。', 'あかとんぼが、すいすいとんでいた。'), kotori(50, .6),
       neko(.65, 'ねこがやってきて、落ち葉の上でまるくなった。', 'ねこがきて、おちばのうえでまるくなってねた。'), yuyake, karasu(.85), hoshi, tsuki.aki,
-      E(200, 'usagi', .6, 6, 'うさぎが、月の下ではねている。', 'おつきさまのしたで、うさぎがぴょんぴょんはねていた。'), mushi, nagare(245, .6), tanuki(.5), yume, ginga(.4)],
+      E(200, 'usagi', .6, 6, 'うさぎが、月の下ではねている。', 'おつきさまのしたで、うさぎがぴょんぴょんはねていた。'), mushi, nagare(245, .6), tanuki(.5), yume, ginga(.4), fukurou(.4)],
     fuyu: [kumo, iki, suzume, neko(.65, 'ねこがやってきて、ぴったりくっついてきた。', 'ねこがきて、ぴったりくっついてねた。あったかかった。'),
-      E(80, 'usagi', .6, 6, 'まっしろなうさぎが、雪の上をはねている。', 'まっしろなうさぎが、ゆきのうえをはねていた。'), yuyake, karasu(.6), hoshi, yuki(.5), tsuki.fuyu, nagare(245, .6), tanuki(.4), yume, fuyuboshi]
+      E(80, 'usagi', .6, 6, 'まっしろなうさぎが、雪の上をはねている。', 'まっしろなうさぎが、ゆきのうえをはねていた。'), yuyake, karasu(.6), hoshi, yuki(.5), tsuki.fuyu, nagare(245, .6), tanuki(.4), yume, fuyuboshi, fukurou(.4)]
   }},
   engawa: {name: 'えんがわ', ev: {
     haru: [kumo, ocha, E(10, 'ume', 1, 3, '梅の花が、ほころんでいる。', 'うめのはながさいていた。いいにおいがした。'), chou(18, .7), uguisu, nekoEngawa,
@@ -69,7 +91,8 @@ const PLACES = {
     natsu: [kumo, ocha, E(10, 'furin', 1, 3, '風鈴が、ちりんと鳴った。', 'ふうりんが、ちりんちりんとなっていた。'), semi,
       E(40, 'kaeru', .7, 4, 'カエルが、ふみ石にのっている。', 'カエルが、ふみいしのうえで、ケロケロないた。'), nekoEngawa,
       E(70, 'katatsumuri', .6, 4, 'かたつむりが、柱をのぼりはじめた。', 'かたつむりが、はしらをゆっくりのぼっていた。'),
-      yuyake, hoshi, akari, tsuki.natsu, hotaru(.6), nagare(250, .4), yume],
+      yuyake, hoshi, akari, tsuki.natsu, hotaru(.6), nagare(250, .4), yume,
+      E(200, 'yamori', .6, 4, 'しょうじに、やもりのかげがうつった。', 'しょうじに、やもりのかげがうつっていた。')],
     aki: [kumo, ocha, E(12, 'hoshigaki', 1, 3, 'のき下で、ほしがきがゆれている。', 'のきしたで、ほしがきがゆれていた。'), ochiba,
       E(35, 'kotori', .7, 3, '小鳥が、かきをつつきにきた。', 'ことりが、かきをつつきにきた。'), nekoEngawa, yuyake, karasu(.7), hoshi, akari,
       E(190, 'tsuki', 1, 6, 'まんまるの月。おだんごをそなえて、お月見。', 'おだんごをそなえて、おつきみをした。'), mushi, nagare(250, .4), yume],
@@ -78,21 +101,33 @@ const PLACES = {
   }},
   umibe: {name: 'うみべ', ev: {
     haru: [...umiCommon, kumo, E(30, 'kai', .8, 2, 'さくら色の貝がらが、おちている。', 'すなのうえに、さくらいろのかいがらがあった。')],
-    natsu: [...umiCommon, nyudo, hanabi(.6),
+    natsu: [...umiCommon, nyudo, hanabi(.6), iruka,
       E(225, 'yakouchu', .6, 7, '波が、青く光っている……夜光虫だ。', 'なみが、あおくひかっていた。やこうちゅうだって。')],
-    aki: [...umiCommon, urokoEv, E(130, 'wataridori', .8, 4, 'わたり鳥が、海をこえていく。', 'わたりどりが、うみのむこうへとんでいった。')],
+    aki: [...umiCommon, urokoEv, iruka, E(130, 'wataridori', .8, 4, 'わたり鳥が、海をこえていく。', 'わたりどりが、うみのむこうへとんでいった。')],
     fuyu: [...umiCommon, kumo, iki, yuki(.4), fuyuboshi]
+  }},
+  mori: {name: 'もり', ev: {
+    haru: [...moriCommon, komorebi, E(10, 'wakaba', 1, 3, 'わかばの緑が、まぶしい。', 'わかばのみどりが、まぶしかった。'), chou(18, .6), uguisu,
+      shika(.4), tsuki.haru, fukurou(.5)],
+    natsu: [...moriCommon, komorebi, semi, kotori(30, .6), shika(.4), tsuki.natsu, fukurou(.5), hotaru(.85),
+      E(180, 'kabuto', .5, 6, '木のみきに、カブトムシがいる。', '木のみきに、カブトムシがいた。')],
+    aki: [...moriCommon, komorebi, ochiba, E(30, 'kinoko', .8, 3, '木の根もとに、きのこがはえている。', '木のねもとに、きのこがはえていた。'),
+      E(50, 'risu', .7, 5, 'りすが、どんぐりをかかえている。', 'りすが、どんぐりをかかえて、ほっぺをふくらませていた。'), shika(.6), tsuki.aki, mushi, fukurou(.6)],
+    fuyu: [...moriCommon, iki, E(30, 'ashiato', .8, 4, '雪の上に、ちいさな足あとがつづいている。', 'ゆきのうえに、ちいさなあしあとがつづいていた。'), suzume,
+      shika(.7), yuki(.6), tsuki.fuyu, fukurou(.6)]
   }}
 };
+for (const p of Object.values(PLACES)) for (const s in p.ev) p.ev[s].push(...RARE, ...(s === 'haru' || s === 'natsu' ? [shabon] : []), ...(s === 'fuyu' ? [] : [ame, niji]));
 for (const p of Object.values(PLACES)) for (const s in p.ev) p.ev[s].sort((a, b) => a.t - b.t);
 const ALL_EV = Object.values(PLACES).flatMap(p => Object.values(p.ev).flat());
 
 const SEASONS = {
-  haru: {name: 'はる', weather: ['はれ', 'はれ', 'くもりときどきはれ']},
-  natsu: {name: 'なつ', weather: ['はれ', 'はれ', 'はれ']},
-  aki: {name: 'あき', weather: ['はれ', 'はれ', 'はれ', 'くもりときどきはれ']},
+  haru: {name: 'はる', weather: ['はれ', 'はれ', 'はれ', 'くもりときどきはれ', 'あめのちはれ']},
+  natsu: {name: 'なつ', weather: ['はれ', 'はれ', 'はれ', 'はれ', 'あめのちはれ']},
+  aki: {name: 'あき', weather: ['はれ', 'はれ', 'はれ', 'くもりときどきはれ', 'あめのちはれ']},
   fuyu: {name: 'ふゆ', weather: ['はれ', 'はれ', 'ゆき']}
 };
+const RAIN_SKIP = ['kumo', 'chou', 'tonbo', 'wata', 'shabon', 'hikoukigumo', 'fusen', 'komorebi', 'tentou']; // 雨の日には、おきないこと
 const DAY_END = 430;
 const ENDS = ['なんにもしなかったけど、いい日だった。', 'きょうは、それだけ。でも、それでいい。', 'またあした、ここにこよう。'];
 const seasonOf = m => m >= 3 && m <= 5 ? 'haru' : m >= 6 && m <= 8 ? 'natsu' : m >= 9 && m <= 11 ? 'aki' : 'fuyu';
@@ -102,7 +137,30 @@ const REAL = seasonOf(new Date().getMonth() + 1);
 const TITLE_AMB = {
   oka: {haru: ['sakura'], natsu: ['nyudo'], aki: ['ochiba', 'kumo'], fuyu: ['yuki']},
   engawa: {haru: ['ume', 'ocha'], natsu: ['furin', 'ocha'], aki: ['hoshigaki', 'ochiba', 'ocha'], fuyu: ['tsurara', 'ocha', 'yuki']},
-  umibe: {haru: ['nami'], natsu: ['nami', 'nyudo'], aki: ['nami', 'kumo'], fuyu: ['nami', 'yuki']}
+  umibe: {haru: ['nami'], natsu: ['nami', 'nyudo'], aki: ['nami', 'kumo'], fuyu: ['nami', 'yuki']},
+  mori: {haru: ['komorebi', 'seseragi'], natsu: ['komorebi', 'seseragi'], aki: ['komorebi', 'ochiba', 'seseragi'], fuyu: ['yuki', 'seseragi']}
+};
+
+// ねこの毛色（その日に、だれがくるか）
+const COATS = {
+  chatora: {name: 'ちゃとらのねこ', fur: ['#d98b45', '#7a4a3a', '#241a22'], dark: ['#b06a30', '#1a1219']},
+  mike: {name: 'みけねこ', fur: ['#f6efe4', '#a09aa8', '#44465e'], dark: ['#3a2e2a', '#141018'], patch: ['#d98b45', '#2a1c22'], patch2: ['#3a2e2a', '#141018']},
+  kuro: {name: 'くろねこ', fur: ['#3a343e', '#241f2a', '#0e0c14'], dark: ['#1e1a22', '#08070c']},
+  shiro: {name: 'しろねこ', fur: ['#faf7f0', '#b0aabc', '#54587a'], dark: ['#ddd2c4', '#3a3c56']},
+  saba: {name: 'さばとらのねこ', fur: ['#a8a49c', '#6a6470', '#22202c'], dark: ['#4e4a44', '#121018'], stripe: ['#5a564e', '#14121a']}
+};
+
+// もりの色
+const MORI = {
+  floor: {haru: [['#86b55e', '#8e8c50', '#3e4c40', '#121c20'], ['#4f8040', '#5e6038', '#28342e', '#0a1216']],
+    natsu: [['#62a048', '#6e7440', '#34463a', '#101a1e'], ['#3c7034', '#4e5432', '#222e2a', '#0a1214']],
+    aki: [['#b88e4a', '#a87a44', '#4e4036', '#16161c'], ['#86603a', '#76563a', '#352c2a', '#0c0e14']]},
+  crown: {haru: [['#9fd07a', '#a8a860', '#4a5a48', '#121e22'], ['#c6e69a', '#c0b878', '#5e6c58', '#1a262a']],
+    natsu: [['#3f8a36', '#556a30', '#25372e', '#0b1519'], ['#5aa646', '#768a3c', '#33463a', '#121e22']],
+    aki: [['#cc5a2c', '#b04a34', '#4a3034', '#16121a'], ['#e8a03a', '#d07a40', '#604238', '#1e1820'], ['#d2b440', '#b8903a', '#5a4a34', '#1c1a1c']]},
+  conif: ['#5a8a7a', '#7a7486', '#363c56', '#10162c'], conif2: ['#3e6a58', '#5a5466', '#262c44', '#0a1022'],
+  water: ['#a4d6ec', '#f0c49c', '#6a6890', '#1a2244'], water2: ['#5a9ec4', '#8a7ea4', '#3a406c', '#0c1432'],
+  bark: ['#5e4636', '#4e3e3a', '#28222c', '#0c0a12']
 };
 
 // 季節の色（午後・夕方・宵・夜）
