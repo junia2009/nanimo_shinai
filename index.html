@@ -44,6 +44,7 @@ p{margin:0 0 14px}
 .btn.sub{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .btn.go{background:var(--accent);color:#fff}
 .btn[hidden]{display:none}
+.ver{margin:10px 0 0;font-size:11px;letter-spacing:.1em;opacity:.45}
 .opts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin-top:6px}
 .chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;color:var(--mute);border-radius:8px;padding:0 6px}
 .chk input{width:20px;height:20px;accent-color:var(--accent)}
@@ -83,6 +84,7 @@ p{margin:0 0 14px}
       <label class="chk">きせつ <select id="season"></select></label>
       <label class="chk"><input type="checkbox" id="snd" checked> 音をきく</label>
     </div>
+    <p class="ver" id="ver"></p>
   </div>
 </div>
 
@@ -96,6 +98,7 @@ p{margin:0 0 14px}
   </div>
 </div>
 
+<script src="js/version.js"></script>
 <script src="js/data.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/extra.js"></script>

@@ -3,11 +3,12 @@
 // ゲームのファイルは「ネットワークを先に、だめならキャッシュ」：更新はすぐ届き、圏外でも動く。
 // フォントは「キャッシュを先に」：一度とどいたら、それをつかう。
 
-const VERSION = 'v12';
+importScripts('./js/version.js'); // バージョンは js/version.js でひとつに
+const VERSION = self.APP_VERSION;
 const APP = `nanimo-app-${VERSION}`, FONTS = 'nanimo-fonts';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
-  './js/data.js', './js/scene.js', './js/extra.js', './js/mori.js', './js/life.js', './js/animals.js', './js/animals2.js', './js/gift.js', './js/world.js', './js/inu.js', './js/main.js',
+  './js/version.js', './js/data.js', './js/scene.js', './js/extra.js', './js/mori.js', './js/life.js', './js/animals.js', './js/animals2.js', './js/gift.js', './js/world.js', './js/inu.js', './js/main.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'
 ];
 

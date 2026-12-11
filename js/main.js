@@ -298,6 +298,7 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 addEventListener('pagehide', () => { if (day) { day.quiet = quiet; store(); } });
+$('ver').textContent = self.APP_VERSION || '';
 $('diaryBtn').hidden = !book.days.some(d => d.lines.length || d.done);
 setSeason(REAL); resize(); makeClouds(5);
 requestAnimationFrame(frame);
