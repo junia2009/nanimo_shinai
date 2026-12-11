@@ -3,7 +3,7 @@
 // ゲームのファイルは「ネットワークを先に、だめならキャッシュ」：更新はすぐ届き、圏外でも動く。
 // フォントは「キャッシュを先に」：一度とどいたら、それをつかう。
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 const APP = `nanimo-app-${VERSION}`, FONTS = 'nanimo-fonts';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',

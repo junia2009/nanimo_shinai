@@ -33,6 +33,15 @@ const dSeason = d => SEASONS[d.season] ? d.season : seasonOf(Number(String(d.dat
 const dPlace = d => PLACES[d.place] ? d.place : 'oka';
 const catText = (d, id, s) => (id === 'neko' || id === 'akubi') && d && COATS[d.coat] ? s.replace('ねこ', COATS[d.coat].name) : s; // その日のねこの毛色で
 const giftTag = d => d.gift && GIFTS[d.gift] ? `<canvas class="gift" width="96" height="96" data-g="${d.gift}" title="${GIFTS[d.gift]}" aria-label="ねこのおみやげ：${GIFTS[d.gift]}"></canvas>` : '';
+// その日の言いかた（同じ日なら、いつも同じ）
+const hashStr = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const vix = (d, e, n) => hashStr(`${d.seed || 0}|${d.date}|${e.id}`) % n;
+const sayOf = (d, e) => e.says ? e.says[vix(d, e, e.says.length)] : e.say;
+const lineOf = (d, e) => e.lines ? e.lines[vix(d, e, e.lines.length)] : e.line;
+// 絵日記には、その日いちばん心にのこったものを、6つまで
+const diaryPick = (d, evs) => { const vis = evs.filter(e => !e.hide); if (vis.length <= 6) return vis;
+  const sc = e => e.w + (hashStr(`${d.seed || 0}${e.id}`) % 100) / 200, keep = new Set([...vis].sort((a, b) => sc(b) - sc(a)).slice(0, 6));
+  return vis.filter(e => keep.has(e)); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 // ---- 一日のはじまり ----
@@ -43,7 +52,7 @@ function newDay() {
   if (weather === 'あめのちはれ') plan = [...plan.filter(id => !RAIN_SKIP.includes(id)), 'ame', 'niji', ...(place === 'oka' || place === 'mori' ? ['amagaeru'] : [])];
   if (!plan.includes('neko')) plan = plan.filter(id => id !== 'akubi'); // あくびは、ねこがきた日だけ
   const coat = pick(Object.keys(COATS)), pose = pick(season === 'natsu' ? ['maru', 'kobako', 'hesoten'] : ['maru', 'maru', 'kobako']);
-  day = {date: ymd(new Date()), place, season, weather, coat, pose, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
+  day = {date: ymd(new Date()), place, season, weather, coat, pose, seed: Math.floor(Math.random() * 1e6), plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
   book.days.push(day); if (book.days.length > 60) book.days.shift();
   store();
 }
@@ -89,7 +98,7 @@ function say(text, sec = 7) { const el = $('say'); el.textContent = text; el.cla
 function diaryText(d) {
   const list = PLACES[dPlace(d)].ev[dSeason(d)];
   const evs = d.lines.map(id => list.find(e => e.id === id) || ALL_EV.find(e => e.id === id)).filter(Boolean);
-  const ls = evs.filter(e => !e.hide).map(e => catText(d, e.id, e.line));
+  const ls = diaryPick(d, evs).map(e => catText(d, e.id, lineOf(d, e)));
   if (d.gift && GIFTS[d.gift]) ls.push(giftLine(d));
   if (!ls.length) return evs.length ? 'ぼんやり、そとをながめていた。' + (d.end || '') : 'きょうは、ただぼんやりした。それでいい。';
   return ls.join('') + (d.end || '');
@@ -139,7 +148,7 @@ $('next').addEventListener('click', () => turn(1));
 function play() {
   $('title').hidden = true; $('diary').hidden = true;
   if (!day || day.done) enterDay();
-  mode = 'play'; anchor = null;
+  mode = 'play'; anchor = null; playStart = now; openDone = false;
   lastInput = performance.now() / 1000;
   if (quiet < 3) say('なにもしなくて、いいよ。', 5);
 }
@@ -270,7 +279,7 @@ function frame(ms) {
     if (!day.done) quiet += dt * calm;
     ph = quiet;
     for (const e of evList()) if (quiet >= evT(e) && day.plan.includes(e.id) && !day.lines.includes(e.id)) {
-      day.lines.push(e.id); say(catText(day, e.id, e.say)); store();
+      day.lines.push(e.id); say(catText(day, e.id, sayOf(day, e))); store();
       if (e.w >= day.w) { day.w = e.w; snapAt = quiet + 4; }
     }
     if (snapAt && quiet >= snapAt && calm > .99) { snapAt = 0; snap(); }

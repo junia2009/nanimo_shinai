@@ -1,6 +1,6 @@
 // なにもしない ― 動く自然と、いきもののパターン
 
-let gust = 0, gustNext = 0, flashAt = -9, flashNext = 0, yawnAt = 0, yawnT = -9;
+let playStart = -99, openDone = true, gust = 0, gustNext = 0, flashAt = -9, flashNext = 0, yawnAt = 0, yawnT = -9;
 const fox = {st: 'away', x: 0, look: 0}, suzu = {stir: 0}, yado = {stir: 0}, bee = {stir: 0};
 function resetLife() { resetAnimals(); gust = 0; gustNext = 0; flashAt = -9; flashNext = 0; yawnAt = 0; yawnT = -9; fox.st = 'away'; }
 function stirLife() {
@@ -156,6 +156,11 @@ function drawStream(dt, live, night) {
 
 // ---- てまえ（空をよこぎるもの・風・花） ----
 function drawFrontLife(dt, live, night) {
+  // はじめの数秒：世界は、もう動いている（風がそよいで、小鳥がよこぎる）
+  const op = now - playStart;
+  if (live && !openDone && op > 1.2) { openDone = true; gust = Math.max(gust, .7); }
+  if (live && op > 1 && op < 11 && ph < 200) { const k = (op - 1) / 10, c = ramp([[0, '#3a3a4a'], [160, '#2a2234'], [230, '#0e0c16']], ph);
+    for (let i = 0; i < 2; i++) wingBird(lerp(W + 30, -30, k) + i * 26 * S, H * (.28 + .03 * i) - Math.sin(k * Math.PI) * 30 * S, 8 * S, Math.sin(now * 9 + i * 2) * 4 * S, c, 1.8); }
   // 風：ときどき、さあっと
   if (amb('kaze') && live && now > gustNext) { gustNext = now + rnd(16, 30); gust = 1; for (const f of fall) f.vx += rnd(30, 70) * S; for (const f of fluff) f.vx += rnd(30, 60) * S; }
   if (!amb('kaze') && mode !== 'play') gust = 0;

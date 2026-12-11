@@ -126,13 +126,17 @@ function drawTree(tx, ty, k, kind, night) {
 
 // ---- 人（となりに座っている、だれか） ----
 function drawPerson(px, py, sleep) {
-  const nod = sleep * .35 + Math.sin(now * .8) * .03 * sleep;
+  // 小さなしぐさ：いきをして、まばたきして、ときどき空を見あげたり、ねこを見たり
+  const awake = 1 - sleep, br = Math.sin(now * (sleep > .5 ? .7 : 1.1)) * (sleep > .5 ? 1.2 : .8) * S;
+  const ku = (now + 7) % 23, lookUp = ss(0, 1.2, ku) * (1 - ss(3.5, 4.7, ku)) * awake;
+  const kc = (now + 15) % 31, catLook = cat.st === 'sleep' ? ss(0, 1, kc) * (1 - ss(4.5, 5.5, kc)) * awake : 0;
+  const nod = sleep * .35 + Math.sin(now * .8) * .03 * sleep + catLook * .14 - lookUp * .05;
   const skin = ramp([[0, '#f2c9a5'], [160, '#9a7a78'], [230, '#3c3346']], ph), shirt = ramp([[0, season === 'fuyu' ? '#5a7fb0' : '#e8875a'], [160, '#6a5060'], [230, '#2e2235']], ph);
   ell(px + 14 * S, py - 6 * S, 22 * S, 6 * S, 'rgba(0,0,0,.12)');
   ell(px + 14 * S, py - 8 * S, 20 * S, 7 * S, ramp([[0, '#3d4a6b'], [230, '#151829']], ph));
-  ell(px, py - 30 * S, 13 * S * (season === 'fuyu' ? 1.15 : 1), 22 * S, shirt, -.12);
-  if (season === 'fuyu') ell(px - 2 * S, py - 50 * S, 10 * S, 4.5 * S, ramp([[0, '#c8453a'], [160, '#7a3a40'], [230, '#2a1a24']], ph), -.1); // マフラー
-  g.save(); g.translate(px - 2 * S, py - 52 * S); g.rotate(nod);
+  ell(px, py - 30 * S - br * .3, 13 * S * (season === 'fuyu' ? 1.15 : 1), 22 * S + br * .5, shirt, -.12);
+  if (season === 'fuyu') ell(px - 2 * S, py - 50 * S - br * .6, 10 * S, 4.5 * S, ramp([[0, '#c8453a'], [160, '#7a3a40'], [230, '#2a1a24']], ph), -.1); // マフラー
+  g.save(); g.translate(px - 2 * S, py - 52 * S - br * .6 - lookUp * 1.5 * S); g.rotate(nod);
   circ(0, -12 * S, 12 * S, skin); g.fillStyle = ramp([[0, '#3a2b27'], [230, '#0e0b12']], ph);
   g.beginPath(); g.arc(0, -14 * S, 12.5 * S, Math.PI * .95, Math.PI * 2.1); g.fill();
   if (season === 'natsu' && place !== 'engawa') { const straw = ramp([[0, '#ead08a'], [160, '#8a7a6a'], [230, '#2e2a34']], ph); // むぎわらぼうし
@@ -140,7 +144,12 @@ function drawPerson(px, py, sleep) {
     g.fillStyle = ramp([[0, '#c8453a'], [230, '#2a1a24']], ph); g.fillRect(-12.4 * S, -19 * S, 24.8 * S, 3 * S); }
   if (season === 'fuyu' && place !== 'engawa') { g.fillStyle = ramp([[0, '#e8e2d6'], [160, '#8e8aa0'], [230, '#3a3a50']], ph); // ニット帽
     g.beginPath(); g.arc(0, -12.5 * S, 13.3 * S, Math.PI, 0); g.fill(); circ(0, -27 * S, 3.8 * S, g.fillStyle); }
+  const eye = ramp([[0, '#3a2b27'], [230, '#0e0b12']], ph), ex = catLook * 2.2 * S, ey = -7.5 * S - lookUp * 2 * S; // め
+  if (sleep > .5 || (now % 4.3) < .14) { g.strokeStyle = eye; g.lineWidth = 1.1 * S; g.beginPath(); g.arc(-4.5 * S + ex, ey, 1.6 * S, .3, Math.PI - .3); g.stroke(); g.beginPath(); g.arc(3.5 * S + ex, ey, 1.6 * S, .3, Math.PI - .3); g.stroke(); }
+  else { circ(-4.5 * S + ex, ey, 1.2 * S, eye); circ(3.5 * S + ex, ey, 1.2 * S, eye); }
   g.restore();
+  if (season === 'fuyu' && awake > .5 && place !== 'engawa' && (now + 3) % 17 < 2.6) { // さむいので、手をこすりあわせる
+    const rub = Math.sin(now * 14) * 2.2 * S; circ(px - 8 * S + rub, py - 38 * S, 3.4 * S, skin); circ(px - 4 * S - rub, py - 37 * S, 3.4 * S, skin); }
   if (sleep > .5) { g.fillStyle = '#fff'; g.font = `${14 * S}px "Klee One",sans-serif`;
     for (let i = 0; i < 3; i++) { const k = (now * .4 + i / 3) % 1; g.globalAlpha = Math.sin(k * Math.PI) * sleep * .7;
       g.fillText('z', px + 10 * S + k * 24 * S, py - 72 * S - k * 40 * S); } g.globalAlpha = 1; }
