@@ -59,7 +59,12 @@ const T = (kind, upd, o = {}) => ({kind, t: 0, phase: 0, upd, ...o});
 function inuWant(live) {
   const cool = k => (dog.cool[k] || -999) < quiet, rest = (k, s) => { dog.cool[k] = quiet + s; };
   const home = inuHome();
-  if (place !== 'umibe' && place !== 'engawa' && fox.st === 'walk' && fox.x > 0 && fox.x < home + 140 * S && cool('fox')) { rest('fox', 1e6); inuNote('inu_kitsune');
+  const ft = inuFox(); if (ft) return ft;
+  return inuWant2(cool, rest, home);
+}
+function inuFox() { // キツネがきたら、なにをしていても、いっしょに
+  const cool = k => (dog.cool[k] || -999) < quiet, rest = (k, s) => { dog.cool[k] = quiet + s; }, near = dog.x === null ? inuHome() : dog.x;
+  if (place !== 'umibe' && place !== 'engawa' && fox.st !== 'away' && fox.st !== 'gone' && fox.x > 0 && fox.x < near + 140 * S && cool('fox')) { rest('fox', 1e6); inuNote('inu_kitsune');
     return T('fox', (k, dq) => { // キツネと、いっしょに
       if (k.phase === 0) { // キツネの、すこし前を。キツネがふりむいたら、むきあって「あそぼ」
         if (fox.st === 'look') return {tx: fox.x - 64 * S, act: 'bow', face: 1};
@@ -68,6 +73,9 @@ function inuWant(live) {
       if (k.phase === 1) { if (dog.x > -70 * S) return {tx: -90 * S, act: 'run', face: -1, fast: 1}; k.phase = 2; k.t = 0; }
       if (k.phase === 2) { dog.x = -80 * S; if (k.t < 6) return {tx: -80 * S, act: 'run', hide: 1}; k.phase = 3; }
       return {tx: inuHome(), act: 'stand', face: -1, done: 1, fast: 1}; }); }
+  return null;
+}
+function inuWant2(cool, rest, home) {
   if (bfly.st === 'come' && bfly.a > .8 && place !== 'umibe' && cool('chou')) { rest('chou', 70); inuNote('inu_chou');
     return T('chou', k => k.t < 10 ? {tx: clamp(bfly.x + 4 * S, 30 * S, W - 30 * S), act: 'jump', face: bfly.x < dog.x ? -1 : 1, hop: 1} : {tx: inuHome(), act: 'stand', done: 1}); }
   if (amb('shabon') && since('shabon') > 6 && since('shabon') < 30 && cool('shabon')) { rest('shabon', 1e6); inuNote('inu_shabon');
@@ -150,13 +158,14 @@ function shibaStand(x, gy, c, o) { // たつ・はしる・ジャンプ・にお
 function drawDog(dt, live, night) {
   dog.stir = Math.max(0, dog.stir - dt);
   const C0 = INU_COATS[inuCoat], c = {fur: r3(C0.fur), ura: r3(C0.ura), dark: ramp([[0, '#2a2020'], [230, '#0a080e']], ph), tan: C0.tan && r3(C0.tan), back: C0.back && r3(C0.back)};
-  const home = inuHome(), dq = mode === 'play' ? clamp(quiet - dog.lastQ, 0, .2) : 0; dog.lastQ = quiet;
+  const home = inuHome(), dq = mode === 'play' ? dt : 0; // キツネやちょうちょと同じ、ほんとうの時間でうごく（さわって世界がとまっても、かさならないように）
   if (dog.x === null || mode !== 'play') { dog.x = home; dog.mode = 'home'; dog.task = null; dog.yo = 0; }
   const w = (id, a, b) => amb(id) ? ss(0, 1, since(id)) * (1 - ss(a, b, since(id))) : 0;
   const sleep = ss(302, 310, ph), stir = Math.sin(Math.min(1, dog.stir / 2.4) * Math.PI), belly = w('inu_ohara', 55, 60) * (1 - sleep);
   // きょうみのあるものが、あったら
-  if (dog.mode === 'home' && live && ph < 290 && belly < .05 && now - lastInput > 3) { const t = inuWant(live); if (t) { dog.task = t; dog.mode = 'out'; } }
+  if (dog.mode === 'home' && live && ph < 290 && belly < .05) { const t = now - lastInput > 3 ? inuWant(live) : inuFox(); if (t) { dog.task = t; dog.mode = 'out'; } }
   let pose = null;
+  if (dog.mode === 'out' && dog.task.kind !== 'fox' && live) { const ft = inuFox(); if (ft) dog.task = ft; }
   if (dog.mode === 'out') { const k = dog.task; k.t += dq; if (ph >= 296 && k.kind !== 'fox') k.phase = 9;
     const r = k.phase === 9 ? {tx: home, act: 'stand', done: 1, fast: 1} : k.upd(k, dq);
     const dx = r.tx - dog.x, sp = (r.slow ? 34 : r.fast ? 160 : 120) * S, step = Math.min(Math.abs(dx), sp * dq);
