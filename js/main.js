@@ -63,9 +63,12 @@ function newDay() {
   book.days.push(day); if (book.days.length > 60) book.days.shift();
   store();
 }
-function enterDay() {
-  const last = book.days.at(-1);
-  if (last && !last.done && last.date === ymd(new Date()) && last.season === season && dPlace(last) === place) day = last; else newDay();
+// きょうの、とちゅうの一日（つづきから、はじめられる）
+const resumable = () => { const l = book.days.at(-1); return l && !l.done && l.date === ymd(new Date()) && l.lines.length ? l : null; };
+function enterDay(fresh) {
+  const r = resumable();
+  if (r && !fresh) { day = r; place = dPlace(r); $('place').value = place; }
+  else { if (r) r.done = true; newDay(); } // あたらしくはじめたら、とちゅうの日は、そこまでの絵日記になる
   setSeason(day.season);
   quiet = ph = day.quiet; snapAt = 0; endAt = 0;
   makeClouds(day.weather === 'はれ' ? 5 : 9);
@@ -152,9 +155,9 @@ $('prev').addEventListener('click', () => turn(-1));
 $('next').addEventListener('click', () => turn(1));
 
 // ---- 画面のうつりかわり ----
-function play() {
+function play(fresh) {
   $('title').hidden = true; $('diary').hidden = true;
-  if (!day || day.done) enterDay();
+  if (!day || day.done || fresh) enterDay(fresh);
   mode = 'play'; anchor = null; playStart = now; openDone = false;
   lastInput = performance.now() / 1000;
   if (quiet < 3) say('なにもしなくて、いいよ。', 5);
@@ -162,9 +165,15 @@ function play() {
 function titleScene() { day = null; setSeason($('season').value || REAL); makeClouds(5); resetScene(); }
 function toTitle() {
   if (day && mode === 'play') { day.quiet = quiet; store(); }
-  mode = 'title'; $('diary').hidden = true; $('title').hidden = false;
+  mode = 'title'; $('diary').hidden = true; $('title').hidden = false; $('say').classList.remove('on');
   titleScene();
   $('diaryBtn').hidden = !book.days.some(d => d.lines.length || d.done);
+  refreshTitle();
+}
+function refreshTitle() { // つづきがあれば「つづきから」と「あたらしくはじめる」
+  const r = resumable(); $('contBtn').hidden = !r;
+  $('startBtn').textContent = r ? 'あたらしくはじめる' : 'はじめる'; $('startBtn').className = 'btn ' + (r ? 'sub' : 'go');
+  if (r) $('contBtn').innerHTML = `つづきから<small>${esc(PLACES[dPlace(r)].name)}・${esc(SEASONS[dSeason(r)].name)}</small>`;
 }
 $('season').innerHTML = `<option value="">いまの季節（${SEASONS[REAL].name}）</option>` +
   Object.entries(SEASONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
@@ -173,11 +182,12 @@ $('place').value = place;
 $('season').addEventListener('change', titleScene);
 $('place').addEventListener('change', e => { place = e.target.value; titleScene();
   try { localStorage.setItem(PREF, JSON.stringify({place})); } catch (err) {} });
-$('startBtn').addEventListener('click', () => { sfx.init($('snd').checked); play(); });
+$('startBtn').addEventListener('click', () => { sfx.init($('snd').checked); play(true); });
+$('contBtn').addEventListener('click', () => { sfx.init($('snd').checked); play(false); });
 $('diaryBtn').addEventListener('click', () => openDiary(false));
 $('menuBtn').addEventListener('click', () => openDiary(false));
-$('backBtn').addEventListener('click', play);
-$('newDayBtn').addEventListener('click', () => { day = null; play(); });
+$('backBtn').addEventListener('click', () => play(false));
+$('newDayBtn').addEventListener('click', () => { day = null; play(true); });
 $('homeBtn').addEventListener('click', toTitle);
 $('snd').addEventListener('change', e => sfx.set(e.target.checked));
 
@@ -304,6 +314,7 @@ function frame(ms) {
 }
 addEventListener('pagehide', () => { if (day) { day.quiet = quiet; store(); } });
 $('ver').textContent = self.APP_VERSION || '';
+refreshTitle();
 $('diaryBtn').hidden = !book.days.some(d => d.lines.length || d.done);
 setSeason(REAL); resize(); makeClouds(5);
 requestAnimationFrame(frame);
