@@ -1,8 +1,8 @@
 // なにもしない ― もっと、いきもの
 
 const mog = {stir: 0}, mantis = {stir: 0}, fishS = {stir: 0}, pigeon = {stir: 0}, plover = {stir: 0}, seal = {stir: 0};
-function resetAnimals() { mog.stir = mantis.stir = fishS.stir = pigeon.stir = plover.stir = seal.stir = 0; }
-function stirAnimals() { mog.stir = 4; mantis.stir = 1.6; fishS.stir = 1.2; pigeon.stir = 1.8; plover.stir = 1.5; seal.stir = 3; }
+function resetAnimals() { resetAnimals2(); mog.stir = mantis.stir = fishS.stir = pigeon.stir = plover.stir = seal.stir = 0; }
+function stirAnimals() { stirAnimals2(); mog.stir = 4; mantis.stir = 1.6; fishS.stir = 1.2; pigeon.stir = 1.8; plover.stir = 1.5; seal.stir = 3; }
 const day2 = c => ramp([[0, c[0]], [160, c[1]], [230, c[2]]], ph); // 昼・宵・夜の色
 
 // ---- 空：ひばり ----
@@ -20,6 +20,7 @@ function drawAnimalsGround(dt, live, night) {
   if (place === 'engawa') engawa2(dt, live, night);
   if (place === 'umibe') umibe2(dt, live, night);
   if (place === 'mori') mori2(dt, live, night);
+  drawAnimals3(dt, live, night);
   // あまがえる：雨あがりに、ちょこん
   if (amb('amagaeru') && (place === 'oka' || place === 'mori')) {
     const [x, y] = place === 'mori' ? [L.px - 20 * S, L.py - 1 * S] : [L.tx + 26 * S, L.ty + 2 * S], c = day2(['#7ac850', '#3a5a40', '#14221c']), a = ss(0, 3, since('amagaeru'));

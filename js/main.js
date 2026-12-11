@@ -164,7 +164,7 @@ $('snd').addEventListener('change', e => sfx.set(e.target.checked));
 
 // ---- 音 ----
 const sfx = {
-  ctx: null, master: null, wind: null, sea: null, rain: null, brook: null, on: true, cricketAt: 0, chirpAt: 0, semiAt: 0, furinAt: 0, owlAt: 0, tonbiAt: 0, hibariAt: 0, kijiAt: 0, kakkouAt: 0, geroAt: 0, mejiroAt: 0, chidoriAt: 0, higuAt: 0, beeAt: 0,
+  ctx: null, master: null, wind: null, sea: null, rain: null, brook: null, on: true, cricketAt: 0, chirpAt: 0, semiAt: 0, furinAt: 0, owlAt: 0, tonbiAt: 0, hibariAt: 0, kijiAt: 0, kakkouAt: 0, geroAt: 0, mejiroAt: 0, chidoriAt: 0, chickAt: 0, hotoAt: 0, aobaAt: 0, kiriAt: 0, mooAt: 0, tanchoAt: 0, higuAt: 0, beeAt: 0,
   init(on) {
     this.on = on;
     if (this.ctx) { this.set(on); return; }
@@ -217,6 +217,11 @@ const sfx = {
   kakkou() { this.tone(760, 740, .26, .045); this.tone(610, 590, .4, .045, .34); }, // カッコー
   gero() { const f = rnd(260, 400); this.tone(f, f * .8, .08, .014, 0, 'square'); this.tone(f, f * .8, .07, .012, .12, 'square'); },
   chi(f = 5000) { this.tone(f, f * .9, .07, .025); },
+  hototogisu() { [[1900, 2300], [2300, 2200], [2300, 2100], [2000, 2400], [2400, 1900]].forEach(([a, b], i) => this.tone(a, b, .11, .03, i * .14)); }, // トッキョキョカキョク
+  aobazuku() { this.tone(560, 520, .16, .045); this.tone(560, 520, .16, .045, .32); }, // ホッホッ
+  kirigirisu() { this.tone(2900, 3100, .35, .012, 0, 'sawtooth'); this.tone(3300, 2800, .06, .02, .45, 'square'); }, // ギーッチョン
+  moo() { this.tone(170, 130, 1.3, .035, 0, 'triangle'); this.tone(340, 260, 1.3, .012, 0, 'triangle'); }, // モー
+  koo() { this.tone(950, 720, .45, .035, 0, 'triangle'); this.tone(1000, 760, .4, .03, .5, 'triangle'); }, // クォーン
   buzz() { this.tone(225, 235, .7, .01, 0, 'sawtooth'); },
   boom() { this.tone(90, 38, 1.1, .1, .7); this.tone(160, 60, .4, .04, .7, 'triangle'); },
   tick() {
@@ -240,6 +245,11 @@ const sfx = {
     if (amb('kaerugassho') && now > this.geroAt) { this.geroAt = now + rnd(.15, .9); this.gero(); }
     if (amb('mejiro') && ph < 160 && now > this.mejiroAt) { this.mejiroAt = now + rnd(4, 8); this.chi(); this.chi(5200); }
     if (amb('chidori') && ph < 170 && now > this.chidoriAt) { this.chidoriAt = now + rnd(4, 9); this.chi(3600); this.tone(3500, 3100, .06, .02, .15); }
+    if (amb('hototogisu') && ph < 200 && now > this.hotoAt) { this.hotoAt = now + rnd(10, 18); this.hototogisu(); }
+    if (amb('aobazuku') && now > this.aobaAt) { this.aobaAt = now + rnd(3, 6); this.aobazuku(); }
+    if (amb('kirigirisu') && ph < 150 && now > this.kiriAt) { this.kiriAt = now + rnd(3, 6); this.kirigirisu(); }
+    if (amb('ushi') && ph < 140 && now > this.mooAt) { this.mooAt = now + rnd(18, 30); this.moo(); }
+    if (amb('tancho') && ph < 180 && now > this.tanchoAt) { this.tanchoAt = now + rnd(9, 16); this.koo(); }
     if (amb('mitsubachi') && ph < 140 && now > this.beeAt) { this.beeAt = now + rnd(3, 7); this.buzz(); }
     const bugs = umi ? 0 : season === 'aki' ? (amb('mushi') ? 2.6 : night) : season === 'natsu' ? night : 0;
     if (bugs > .3 && now > this.cricketAt) { this.cricketAt = now + rnd(.6, 2.2) / Math.min(2, bugs);
