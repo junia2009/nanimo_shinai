@@ -110,9 +110,13 @@ function diaryText(d) {
   const evs = d.lines.map(id => list.find(e => e.id === id) || ALL_EV.find(e => e.id === id)).filter(Boolean);
   const ls = diaryPick(d, evs).map(e => catText(d, e.id, lineOf(d, e)));
   if (d.gift && GIFTS[d.gift]) ls.push(giftLine(d));
-  if (!ls.length) return evs.length ? 'ぼんやり、外を眺めていた。' + (d.end || '') : '今日は、ただぼんやりした。それでいい。';
-  return ls.join('') + (d.end || '');
+  if (!ls.length) ls.push(evs.length ? 'ぼんやり、外を眺めていた。' : '今日は、ただぼんやりした。それでいい。');
+  const end = OLD_END.reduce((t, [k, v]) => t.split(k).join(v), d.end || '');
+  if (end) ls.push(end);
+  return ls; // できごとごとに、行をかえる
 }
+// まえの版で、かなで書かれた、むすびの言葉
+const OLD_END = [['そのまま、ねむってしまった。', 'そのまま、眠ってしまった。'], ['なんにもしなかったけど', '何もしなかったけど'], ['きょうは、それだけ。', '今日は、それだけ。'], ['またあした、ここにこよう。', 'また明日、ここに来よう。']];
 function snap() { // いちばん心にのこった場面を、絵日記の絵にする
   try {
     layout();
@@ -133,7 +137,7 @@ function openDiary(ending) {
   $('pages').innerHTML = days.length ? days.map(d => `<article class="page">
       <h3>${esc(jdate(d.date))}<span>${esc(PLACES[dPlace(d)].name)}・${esc(SEASONS[dSeason(d)].name)}・${esc(WX_NAME[d.weather] || d.weather)}</span></h3>
       ${typeof d.img === 'string' && d.img.startsWith('data:image/jpeg') ? `<figure><img src="${d.img}" alt="その日の絵">${giftTag(d)}</figure>` : `<figure class="blank">（絵）${giftTag(d)}</figure>`}
-      <p class="lines">${esc(diaryText(d))}</p></article>`).join('')
+      <p class="lines">${diaryText(d).map(t => esc(t).replace(/([、。！？」…])/g, '$1<wbr>')).join('<br>')}</p></article>`).join('')
     : '<div class="empty">まだ、何も書かれていません。<br>何もしない一日を、過ごしてみてください。</div>';
   for (const c of document.querySelectorAll('canvas.gift')) { const x = c.getContext('2d'); x.scale(2, 2); drawGift(x, c.dataset.g, 24, 24, 2.6); }
   $('nav').hidden = days.length < 2;
