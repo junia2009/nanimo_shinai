@@ -1,0 +1,251 @@
+// なにもしない ― 遊びのながれ：一日・さわったとき・絵日記・音
+
+const $ = id => document.getElementById(id);
+
+// ---- 状態 ----
+let mode = 'title';          // title | play | diary
+let day = null;              // いまの一日
+let place = 'oka', season = REAL, P = BASE;
+let lastInput = 0, quiet = 0, ph = 0, now = 0, prevNow = 0;
+let anchor = null, menuTimer = 0, sayTimer = 0, savedAt = 0, snapAt = 0, endAt = 0;
+
+const setSeason = s => { season = s; P = {...BASE, ...PALS[s]}; };
+const evList = () => PLACES[day.place].ev[day.season];
+const evT = e => e.id === 'yuki' && day.weather === 'ゆき' ? 3 : e.t;
+const evOfT = id => { const e = day && evList().find(v => v.id === id); return e ? evT(e) : 1e9; };
+const has = id => !!day && day.plan.includes(id);
+const seen = id => !!day && day.lines.includes(id);
+// その景色が、いま見えているか（タイトル画面では、場所と季節の気配だけ）
+const amb = id => mode === 'title' ? TITLE_AMB[place][season].includes(id) : has(id) && quiet >= evOfT(id);
+
+// ---- 保存（絵日記と、えらんだ場所） ----
+const KEY = 'nanimo_diary', PREF = 'nanimo_pref';
+let book = {days: []};
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.days)) book = s; } catch (e) {}
+try { const p = JSON.parse(localStorage.getItem(PREF) || 'null'); if (p && PLACES[p.place]) place = p.place; } catch (e) {}
+const store = () => {
+  for (let i = 0; i < 3; i++) { try { localStorage.setItem(KEY, JSON.stringify(book)); return; }
+    catch (e) { const old = book.days.find(d => d.img && d !== day); if (!old) return; old.img = ''; } } // 容量が足りなければ古い絵から手放す
+};
+const ymd = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const jdate = s => { const [y, m, d] = s.split('-').map(Number); const w = '日月火水木金土'[new Date(y, m - 1, d).getDay()]; return `${m}月${d}日（${w}）`; };
+const dSeason = d => SEASONS[d.season] ? d.season : seasonOf(Number(String(d.date).split('-')[1]));
+const dPlace = d => PLACES[d.place] ? d.place : 'oka';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+// ---- 一日のはじまり ----
+function newDay() {
+  const weather = pick(SEASONS[season].weather);
+  const plan = PLACES[place].ev[season].filter(e => Math.random() < e.p).map(e => e.id);
+  if (weather === 'ゆき' && !plan.includes('yuki')) plan.push('yuki');
+  day = {date: ymd(new Date()), place, season, weather, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
+  book.days.push(day); if (book.days.length > 60) book.days.shift();
+  store();
+}
+function enterDay() {
+  const last = book.days.at(-1);
+  if (last && !last.done && last.date === ymd(new Date()) && last.season === season && dPlace(last) === place) day = last; else newDay();
+  setSeason(day.season);
+  quiet = ph = day.quiet; snapAt = 0; endAt = 0;
+  makeClouds(day.weather === 'はれ' ? 5 : 9);
+  resetScene();
+  if (seen('neko')) cat.st = 'sleep';
+  if (seen('kotori') || seen('kamome')) bird.st = 'perch';
+}
+
+// ---- さわったとき：罰はない。世界がすこし待ってくれるだけ ----
+function poke(kind, e) {
+  if (mode !== 'play') return;
+  if (kind === 'move') {
+    const x = e.clientX, y = e.clientY;
+    if (!anchor) { anchor = {x, y}; return; }
+    if (Math.hypot(x - anchor.x, y - anchor.y) < 5) return;
+    anchor = {x, y};
+  }
+  const t = performance.now() / 1000;
+  if (t - lastInput > 1.5) stirScene();
+  lastInput = t;
+  showMenu();
+}
+addEventListener('mousemove', e => poke('move', e));
+addEventListener('pointerdown', e => { if (e.target !== $('menuBtn')) poke('down', e); });
+addEventListener('touchstart', e => poke('touch', e), {passive: true});
+addEventListener('keydown', e => {
+  if (mode === 'diary' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { turn(e.key === 'ArrowLeft' ? -1 : 1); return; }
+  poke('key', e);
+});
+addEventListener('wheel', e => poke('wheel', e), {passive: true});
+addEventListener('resize', resize);
+
+function showMenu() { $('menuBtn').classList.add('on'); clearTimeout(menuTimer); menuTimer = setTimeout(() => $('menuBtn').classList.remove('on'), 4000); }
+function say(text, sec = 7) { const el = $('say'); el.textContent = text; el.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => el.classList.remove('on'), sec * 1000); }
+
+// ---- 絵日記 ----
+function diaryText(d) {
+  const list = PLACES[dPlace(d)].ev[dSeason(d)];
+  const evs = d.lines.map(id => list.find(e => e.id === id) || ALL_EV.find(e => e.id === id)).filter(Boolean);
+  const ls = evs.filter(e => !e.hide).map(e => e.line);
+  if (!ls.length) return evs.length ? 'ぼんやり、そとをながめていた。' + (d.end || '') : 'きょうは、ただぼんやりした。それでいい。';
+  return ls.join('') + (d.end || '');
+}
+function snap() { // いちばん心にのこった場面を、絵日記の絵にする
+  try {
+    layout();
+    const cw = Math.min(W, 620 * S), ch = Math.min(H, cw * .7);
+    const cx = clamp(L.focus[0] - cw / 2, 0, W - cw), cy = clamp(L.focus[1] - ch, 0, H - ch);
+    const o = document.createElement('canvas'), oc = o.getContext('2d'); o.width = 400; o.height = 280;
+    oc.filter = `brightness(${1 + ss(150, 260, ph) * .5})`;
+    oc.drawImage(cv, cx * DPR, cy * DPR, cw * DPR, ch * DPR, 0, 0, 400, 280);
+    day.img = o.toDataURL('image/jpeg', .72); store();
+  } catch (e) {}
+}
+let pageIdx = 0;
+function openDiary(ending) {
+  if (day && mode === 'play') { day.quiet = quiet; store(); }
+  const fromPlay = mode === 'play';
+  mode = 'diary'; $('menuBtn').classList.remove('on'); $('title').hidden = true;
+  const days = book.days.filter(d => d.lines.length || d.done);
+  $('pages').innerHTML = days.length ? days.map(d => `<article class="page">
+      <h3>${esc(jdate(d.date))}<span>${esc(PLACES[dPlace(d)].name)}・${esc(SEASONS[dSeason(d)].name)}・${esc(d.weather)}</span></h3>
+      ${typeof d.img === 'string' && d.img.startsWith('data:image/jpeg') ? `<figure><img src="${d.img}" alt="その日の絵"></figure>` : '<figure class="blank">（え）</figure>'}
+      <p class="lines">${esc(diaryText(d))}</p></article>`).join('')
+    : '<div class="empty">まだ、なにも書かれていません。<br>なにもしない一日を、すごしてみてください。</div>';
+  $('nav').hidden = days.length < 2;
+  $('backBtn').hidden = !fromPlay || !day || day.done;
+  $('newDayBtn').hidden = !ending;
+  $('diary').hidden = false;
+  pageIdx = Math.max(0, days.length - 1);
+  requestAnimationFrame(() => turn(0, true));
+}
+function turn(dir, jump) {
+  const ps = $('pages').children; if (!ps.length) return;
+  pageIdx = clamp(pageIdx + dir, 0, ps.length - 1);
+  ps[pageIdx].scrollIntoView({behavior: jump ? 'auto' : 'smooth', block: 'nearest', inline: 'center'});
+  $('prev').disabled = pageIdx === 0; $('next').disabled = pageIdx === ps.length - 1;
+}
+$('pages').addEventListener('scroll', () => { const p = $('pages'); pageIdx = Math.round(p.scrollLeft / (p.clientWidth + 16));
+  $('prev').disabled = pageIdx === 0; $('next').disabled = pageIdx >= p.children.length - 1; }, {passive: true});
+$('prev').addEventListener('click', () => turn(-1));
+$('next').addEventListener('click', () => turn(1));
+
+// ---- 画面のうつりかわり ----
+function play() {
+  $('title').hidden = true; $('diary').hidden = true;
+  if (!day || day.done) enterDay();
+  mode = 'play'; anchor = null;
+  lastInput = performance.now() / 1000;
+  if (quiet < 3) say('なにもしなくて、いいよ。', 5);
+}
+function titleScene() { day = null; setSeason($('season').value || REAL); makeClouds(5); resetScene(); }
+function toTitle() {
+  if (day && mode === 'play') { day.quiet = quiet; store(); }
+  mode = 'title'; $('diary').hidden = true; $('title').hidden = false;
+  titleScene();
+  $('diaryBtn').hidden = !book.days.some(d => d.lines.length || d.done);
+}
+$('season').innerHTML = `<option value="">いまの季節（${SEASONS[REAL].name}）</option>` +
+  Object.entries(SEASONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+$('place').innerHTML = Object.entries(PLACES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+$('place').value = place;
+$('season').addEventListener('change', titleScene);
+$('place').addEventListener('change', e => { place = e.target.value; titleScene();
+  try { localStorage.setItem(PREF, JSON.stringify({place})); } catch (err) {} });
+$('startBtn').addEventListener('click', () => { sfx.init($('snd').checked); play(); });
+$('diaryBtn').addEventListener('click', () => openDiary(false));
+$('menuBtn').addEventListener('click', () => openDiary(false));
+$('backBtn').addEventListener('click', play);
+$('newDayBtn').addEventListener('click', () => { day = null; play(); });
+$('homeBtn').addEventListener('click', toTitle);
+$('snd').addEventListener('change', e => sfx.set(e.target.checked));
+
+// ---- 音 ----
+const sfx = {
+  ctx: null, master: null, wind: null, sea: null, on: true, cricketAt: 0, chirpAt: 0, semiAt: 0, furinAt: 0,
+  init(on) {
+    this.on = on;
+    if (this.ctx) { this.set(on); return; }
+    try {
+      const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.master = c.createGain(); this.master.gain.value = on ? .9 : 0; this.master.connect(c.destination);
+      const buf = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = buf.getChannelData(0); let last = 0;
+      for (let i = 0; i < d.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+      const noise = (freq, gain) => { const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = freq; const gn = c.createGain(); gn.gain.value = gain;
+        src.connect(lp); lp.connect(gn); gn.connect(this.master); src.start(Math.random()); return gn; };
+      this.wind = noise(500, .12); this.sea = noise(900, 0);
+      const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .08; lg.gain.value = .07;
+      lfo.connect(lg); lg.connect(this.wind.gain); lfo.start();
+    } catch (e) { this.ctx = null; }
+  },
+  set(on) { this.on = on; if (this.master) this.master.gain.setTargetAtTime(on ? .9 : 0, this.ctx.currentTime, .3); },
+  tone(f1, f2, dur, vol, at = 0, type = 'sine') {
+    if (!this.ctx || !this.on) return;
+    const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), e = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vol, t + .01); e.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(e); e.connect(this.master); o.start(t); o.stop(t + dur + .05);
+  },
+  song() { // 鳥のこえ
+    if (place === 'umibe') { this.tone(1900, 1300, .28, .035); this.tone(1800, 1250, .3, .03, .4); } // ウミネコ：ミャー
+    else if (season === 'haru') { this.tone(1150, 1200, .8, .05); this.tone(1900, 1400, .16, .05, 1); this.tone(2500, 1800, .3, .05, 1.2); }
+    else if (season === 'fuyu') { for (let i = 0; i < 2; i++) this.tone(4300, 3000, .06, .04, i * .18); }
+    else { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this.tone(rnd(2600, 3200), rnd(3800, 4600), .09, .05, i * .13); }
+  },
+  chirp() { if (place === 'umibe') this.tone(1700, 1200, .2, .03); else { this.tone(3400, 2600, .08, .05); this.tone(3600, 2800, .08, .04, .1); } },
+  furin() { for (const [f, v] of [[2950, .03], [4420, .018], [5890, .01]]) this.tone(f, f * .998, 2.4, v); }, // ちりん
+  frog() { this.tone(330, 250, .07, .05, 0, 'square'); this.tone(320, 240, .07, .045, .16, 'square'); },  // ケロケロ
+  semi(v) { // セミ：ミーン、ミーン
+    if (!this.ctx || !this.on) return;
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), am = c.createGain(), bp = c.createBiquadFilter(), e = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 3100; l.frequency.value = 7; lg.gain.value = .5; am.gain.value = .5;
+    bp.type = 'bandpass'; bp.frequency.value = 4000; bp.Q.value = 4;
+    l.connect(lg); lg.connect(am.gain);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + .7); e.gain.setValueAtTime(v, t + 2.4); e.gain.linearRampToValueAtTime(0, t + 3.4);
+    o.connect(bp); bp.connect(am); am.connect(e); e.connect(this.master); o.start(t); l.start(t); o.stop(t + 3.5); l.stop(t + 3.5);
+  },
+  boom() { this.tone(90, 38, 1.1, .1, .7); this.tone(160, 60, .4, .04, .7, 'triangle'); },
+  tick() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, umi = place === 'umibe';
+    this.sea.gain.setTargetAtTime(umi ? .05 + .12 * Math.max(0, Math.sin(now * .9 + .6)) : 0, t, .25); // 波：よせては、かえす
+    this.wind.gain.setTargetAtTime(umi ? .05 : .12, t, .5);
+    if (!this.on || mode !== 'play') return;
+    const night = ss(170, 230, ph);
+    if (bird.st === 'perch' && now > this.chirpAt) { this.chirpAt = now + rnd(season === 'haru' ? 7 : 3, 10); this.song(); }
+    if (amb('semi') && ph < 150 && now > this.semiAt) { this.semiAt = now + rnd(6, 11); this.semi(.02 * (1 - ss(100, 150, ph))); }
+    if (amb('furin') && now > this.furinAt) { this.furinAt = now + rnd(5, 13); this.furin(); }
+    const bugs = umi ? 0 : season === 'aki' ? (amb('mushi') ? 2.6 : night) : season === 'natsu' ? night : 0;
+    if (bugs > .3 && now > this.cricketAt) { this.cricketAt = now + rnd(.6, 2.2) / Math.min(2, bugs);
+      const f = season === 'aki' ? rnd(3600, 4600) : 4300;
+      for (let i = 0; i < 3; i++) this.tone(f, f * .99, .05, .012 * Math.min(1.6, bugs), i * .07); }
+  }
+};
+
+// ---- ループ ----
+function frame(ms) {
+  now = ms / 1000; const dt = Math.min(.1, now - (prevNow || now)); prevNow = now;
+  if (mode === 'play' && day) {
+    // さわっているあいだ、世界の時間はとまって、あなたを待っている
+    const calm = ss(1.5, 3.5, now - lastInput);
+    if (!day.done) quiet += dt * calm;
+    ph = quiet;
+    for (const e of evList()) if (quiet >= evT(e) && day.plan.includes(e.id) && !day.lines.includes(e.id)) {
+      day.lines.push(e.id); say(e.say); store();
+      if (e.w >= day.w) { day.w = e.w; snapAt = quiet + 4; }
+    }
+    if (snapAt && quiet >= snapAt && calm > .99) { snapAt = 0; snap(); }
+    if (!day.done && quiet >= DAY_END) {
+      day.done = true; day.quiet = quiet; day.end = (seen('yume') ? 'そのまま、ねむってしまった。' : '') + pick(ENDS);
+      if (!day.img) snap(); store(); say('きょうは、もうおやすみ。', 8); endAt = now + 9;
+    }
+    if (endAt && now > endAt) { endAt = 0; openDiary(true); }
+    if (now - savedAt > 5) { savedAt = now; day.quiet = quiet; store(); }
+  } else if (mode === 'title') { ph = lerp(ph, 0, Math.min(1, dt)); }
+  sfx.tick();
+  draw(dt);
+  requestAnimationFrame(frame);
+}
+addEventListener('pagehide', () => { if (day) { day.quiet = quiet; store(); } });
+$('diaryBtn').hidden = !book.days.some(d => d.lines.length || d.done);
+setSeason(REAL); resize(); makeClouds(5);
+requestAnimationFrame(frame);
