@@ -51,6 +51,7 @@ function resetScene() {
 }
 function stirScene() { // さわったとき：みんな、ちょっとだけ反応する
   if (cat.st === 'sleep') { cat.stir = 2.2; purr(); }
+  stirDog();
   if (bird.st === 'perch') { bird.stir = 1; sfx.chirp(); }
   if (bfly.st === 'come') bfly.stir = 1.5;
   if (crab.st === 'here') crab.stir = 1.6;
@@ -675,6 +676,7 @@ function draw(dt) {
   drawAnimalsGround(dt, live, night);
   const sleep = ss(300, 306, ph);
   drawPerson(L.px, L.py, sleep);
+  drawDog(dt, live, night);
   drawKasa(L.px, L.py);
   // 白い息
   if (amb('iki') && live && now > puffAt) { puffAt = now + (sleep > .5 ? 4.5 : 3.2); puffs.push({x: L.px - 16 * S, y: L.py - 64 * S + sleep * 6 * S, t: 0}); }

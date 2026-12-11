@@ -52,7 +52,7 @@ function newDay() {
   if (weather === 'ゆき' && !plan.includes('yuki')) plan.push('yuki');
   if (weather === 'あめのちはれ') plan = [...plan.filter(id => !RAIN_SKIP.includes(id)), 'ame', 'niji', ...(place === 'oka' || place === 'mori' ? ['amagaeru'] : [])];
   if (!plan.includes('neko')) plan = plan.filter(id => id !== 'akubi'); // あくびは、ねこがきた日だけ
-  const wp = worldPlan(plan, weather, place, season); plan = wp.plan; // ほんとうの月と、こよみと
+  const wp = worldPlan(plan, weather, place, season); plan = inuPlan(wp.plan, weather); // ほんとうの月と、こよみと
   const coat = pick(Object.keys(COATS)), pose = pick(season === 'natsu' ? ['maru', 'kobako', 'hesoten'] : ['maru', 'maru', 'kobako']);
   day = {date: ymd(new Date()), place, season, weather, coat, pose, seed: Math.floor(Math.random() * 1e6), moon: wp.moon, kinen: wp.kinen, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
   book.days.push(day); if (book.days.length > 60) book.days.shift();
