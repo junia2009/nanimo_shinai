@@ -1,6 +1,7 @@
 // なにもしない ― サービスワーカー
 // 一度ひらけば、オフラインでも遊べるようにする。
 // ゲームのファイルは「ネットワークを先に、だめならキャッシュ」：更新はすぐ届き、圏外でも動く。
+// ネットワークへは、ブラウザのキャッシュをとおさず、かならずサーバーにたしかめにいく（古いファイルがのこらないように）。
 // フォントは「キャッシュを先に」：一度とどいたら、それをつかう。
 
 importScripts('./js/version.js'); // バージョンは js/version.js でひとつに
@@ -39,7 +40,7 @@ self.addEventListener('fetch', e => {
   }
 
   if (url.origin !== self.location.origin) return;
-  e.respondWith(fetch(req).then(res => {
+  e.respondWith(fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'}).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(APP).then(c => c.put(req, copy)); }
     return res;
   }).catch(async () => (await caches.match(req, {ignoreSearch: true})) ||

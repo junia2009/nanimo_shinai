@@ -321,4 +321,14 @@ requestAnimationFrame(frame);
 
 // ---- PWA：一度ひらけば、オフラインでも ----
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
+      // ホーム画面のアプリは、ひらきなおしても「つづき」になりやすいので、もどってくるたびに、あたらしい版をたしかめる
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+    // あたらしい版がとどいたら、タイトル画面にいるときだけ、そっと読みなおす（あそんでいるときは、じゃましない）
+    let reloaded = false, pending = false; const had = !!navigator.serviceWorker.controller; // はじめての訪問では、読みなおさない
+    const swap = () => { if (reloaded || !had) return; if (mode === 'title') { reloaded = true; location.reload(); } else pending = true; };
+    navigator.serviceWorker.addEventListener('controllerchange', swap);
+    $('homeBtn').addEventListener('click', () => { if (pending) swap(); });
+  });
