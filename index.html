@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 静かで、やさしく、命令しない。「なにもしなくて、いいよ」。
-   IDEA: 丘の木陰・縁側・海辺・森でぼんやりする一日と、それを子どもが書いたような絵日記。季節は現実の暦にそっと寄りそう。
+   IDEA: 丘の木陰・縁側・海辺・森でぼんやりする一日と、それを疲れた大人がそっと書きとめたような、漢字まじりの絵日記。季節は現実の暦にそっと寄りそう。
    PICTURE: 画面いっぱいの丘・一本の木・座る人。空が午後→夕焼け→星空へ移ろい、木と丘が季節で衣がえする。
    COLOUR and TYPE: 空と丘の色が主役、紙の生成り #f6f1e4、罫線の水色、差し色は夕陽の橙 #e8875a。Klee One。
    LAYOUT: キャンバス全面。プレイ中の文字は下中央のナレーションだけ。数字は出さない。 */
@@ -77,14 +77,14 @@ p{margin:0 0 14px}
 <div class="veil" id="title">
   <div class="card">
     <h1>なにもしない</h1>
-    <p class="lead">ここでは、なにもしなくていい。<br>手をとめていると、すこしずつ、いろんなものがやってきます。<br>さわってしまっても、だいじょうぶ。</p>
-    <button class="btn go" id="contBtn" hidden>つづきから</button>
+    <p class="lead">ここでは、何もしなくていい。<br>手を止めていると、少しずつ、いろんなものがやってきます。<br>触ってしまっても、大丈夫。</p>
+    <button class="btn go" id="contBtn" hidden>続きから</button>
     <button class="btn go" id="startBtn">はじめる</button>
     <button class="btn sub" id="diaryBtn">絵日記</button>
     <div class="opts">
-      <label class="chk">ばしょ <select id="place"></select></label>
-      <label class="chk">きせつ <select id="season"></select></label>
-      <label class="chk"><input type="checkbox" id="snd" checked> 音をきく</label>
+      <label class="chk">場所 <select id="place"></select></label>
+      <label class="chk">季節 <select id="season"></select></label>
+      <label class="chk"><input type="checkbox" id="snd" checked> 音を聞く</label>
     </div>
     <p class="ver" id="ver"></p>
   </div>
@@ -93,9 +93,9 @@ p{margin:0 0 14px}
 <div class="veil" id="diary" hidden>
   <div class="card book">
     <div class="pages" id="pages"></div>
-    <div class="nav" id="nav"><button id="prev" aria-label="まえのページ">‹</button><button id="next" aria-label="つぎのページ">›</button></div>
-    <button class="btn go" id="backBtn">もどる</button>
-    <button class="btn go" id="newDayBtn" hidden>あたらしい一日</button>
+    <div class="nav" id="nav"><button id="prev" aria-label="前のページ">‹</button><button id="next" aria-label="次のページ">›</button></div>
+    <button class="btn go" id="backBtn">戻る</button>
+    <button class="btn go" id="newDayBtn" hidden>新しい一日</button>
     <button class="btn sub" id="homeBtn">タイトルへ</button>
   </div>
 </div>

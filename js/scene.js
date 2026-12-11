@@ -173,7 +173,7 @@ function drawCat(dt, live) {
   // ねこのおみやげ：となりの人がねむったら、のびをして、そっと帰っていく
   if (cat.st === 'sleep' && live && day && !day.done && !day.gift && quiet >= 318) {
     cat.st = 'stretch'; cat.t = 0; day.gift = pickGift(day.place, day.season); store();
-    say(`${COATS[day.coat] ? COATS[day.coat].name : 'ねこ'}が、そっと帰っていった。`, 7);
+    say(`${COATS[day.coat] ? COATS[day.coat].name : '猫'}が、そっと帰っていった。`, 7);
   }
   if (cat.st === 'stretch') { cat.t += dt; if (cat.t > 2.6) cat.st = 'leave'; }
   if (cat.st === 'leave') { cat.x += 50 * S * dt; if (cat.x > W + 60 * S) cat.st = 'gone'; }

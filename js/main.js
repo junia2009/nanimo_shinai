@@ -36,8 +36,8 @@ const ymd = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const jdate = s => { const [y, m, d] = s.split('-').map(Number); const w = '日月火水木金土'[new Date(y, m - 1, d).getDay()]; return `${m}月${d}日（${w}）`; };
 const dSeason = d => SEASONS[d.season] ? d.season : seasonOf(Number(String(d.date).split('-')[1]));
 const dPlace = d => PLACES[d.place] ? d.place : 'oka';
-const catText = (d, id, s) => ['neko', 'akubi', 'koneko', 'negoto', 'kezukuroi', 'shippo', 'mimi', 'meaatta'].includes(id) && d && COATS[d.coat] ? s.replace('ねこ', COATS[d.coat].name) : s; // その日のねこの毛色で
-const giftTag = d => d.gift && GIFTS[d.gift] ? `<canvas class="gift" width="96" height="96" data-g="${d.gift}" title="${GIFTS[d.gift]}" aria-label="ねこのおみやげ：${GIFTS[d.gift]}"></canvas>` : '';
+const catText = (d, id, s) => ['neko', 'akubi', 'koneko', 'negoto', 'kezukuroi', 'shippo', 'mimi', 'meaatta'].includes(id) && d && COATS[d.coat] ? s.replace('猫', COATS[d.coat].name) : s; // その日のねこの毛色で
+const giftTag = d => d.gift && GIFTS[d.gift] ? `<canvas class="gift" width="96" height="96" data-g="${d.gift}" title="${GIFTS[d.gift]}" aria-label="猫のおみやげ：${GIFTS[d.gift]}"></canvas>` : '';
 // その日の言いかた（同じ日なら、いつも同じ）
 const hashStr = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const vix = (d, e, n) => hashStr(`${d.seed || 0}|${d.date}|${e.id}`) % n;
@@ -110,7 +110,7 @@ function diaryText(d) {
   const evs = d.lines.map(id => list.find(e => e.id === id) || ALL_EV.find(e => e.id === id)).filter(Boolean);
   const ls = diaryPick(d, evs).map(e => catText(d, e.id, lineOf(d, e)));
   if (d.gift && GIFTS[d.gift]) ls.push(giftLine(d));
-  if (!ls.length) return evs.length ? 'ぼんやり、そとをながめていた。' + (d.end || '') : 'きょうは、ただぼんやりした。それでいい。';
+  if (!ls.length) return evs.length ? 'ぼんやり、外を眺めていた。' + (d.end || '') : '今日は、ただぼんやりした。それでいい。';
   return ls.join('') + (d.end || '');
 }
 function snap() { // いちばん心にのこった場面を、絵日記の絵にする
@@ -131,10 +131,10 @@ function openDiary(ending) {
   mode = 'diary'; $('menuBtn').classList.remove('on'); $('title').hidden = true;
   const days = book.days.filter(d => d.lines.length || d.done);
   $('pages').innerHTML = days.length ? days.map(d => `<article class="page">
-      <h3>${esc(jdate(d.date))}<span>${esc(PLACES[dPlace(d)].name)}・${esc(SEASONS[dSeason(d)].name)}・${esc(d.weather)}</span></h3>
-      ${typeof d.img === 'string' && d.img.startsWith('data:image/jpeg') ? `<figure><img src="${d.img}" alt="その日の絵">${giftTag(d)}</figure>` : `<figure class="blank">（え）${giftTag(d)}</figure>`}
+      <h3>${esc(jdate(d.date))}<span>${esc(PLACES[dPlace(d)].name)}・${esc(SEASONS[dSeason(d)].name)}・${esc(WX_NAME[d.weather] || d.weather)}</span></h3>
+      ${typeof d.img === 'string' && d.img.startsWith('data:image/jpeg') ? `<figure><img src="${d.img}" alt="その日の絵">${giftTag(d)}</figure>` : `<figure class="blank">（絵）${giftTag(d)}</figure>`}
       <p class="lines">${esc(diaryText(d))}</p></article>`).join('')
-    : '<div class="empty">まだ、なにも書かれていません。<br>なにもしない一日を、すごしてみてください。</div>';
+    : '<div class="empty">まだ、何も書かれていません。<br>何もしない一日を、過ごしてみてください。</div>';
   for (const c of document.querySelectorAll('canvas.gift')) { const x = c.getContext('2d'); x.scale(2, 2); drawGift(x, c.dataset.g, 24, 24, 2.6); }
   $('nav').hidden = days.length < 2;
   $('backBtn').hidden = !fromPlay || !day || day.done;
@@ -160,7 +160,7 @@ function play(fresh) {
   if (!day || day.done || fresh) enterDay(fresh);
   mode = 'play'; anchor = null; playStart = now; openDone = false;
   lastInput = performance.now() / 1000;
-  if (quiet < 3) say('なにもしなくて、いいよ。', 5);
+  if (quiet < 3) say('何もしなくて、いいよ。', 5);
 }
 function titleScene() { day = null; setSeason($('season').value || REAL); makeClouds(5); resetScene(); }
 function toTitle() {
@@ -172,10 +172,10 @@ function toTitle() {
 }
 function refreshTitle() { // つづきがあれば「つづきから」と「あたらしくはじめる」
   const r = resumable(); $('contBtn').hidden = !r;
-  $('startBtn').textContent = r ? 'あたらしくはじめる' : 'はじめる'; $('startBtn').className = 'btn ' + (r ? 'sub' : 'go');
-  if (r) $('contBtn').innerHTML = `つづきから<small>${esc(PLACES[dPlace(r)].name)}・${esc(SEASONS[dSeason(r)].name)}</small>`;
+  $('startBtn').textContent = r ? '新しくはじめる' : 'はじめる'; $('startBtn').className = 'btn ' + (r ? 'sub' : 'go');
+  if (r) $('contBtn').innerHTML = `続きから<small>${esc(PLACES[dPlace(r)].name)}・${esc(SEASONS[dSeason(r)].name)}</small>`;
 }
-$('season').innerHTML = `<option value="">いまの季節（${SEASONS[REAL].name}）</option>` +
+$('season').innerHTML = `<option value="">今の季節（${SEASONS[REAL].name}）</option>` +
   Object.entries(SEASONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
 $('place').innerHTML = Object.entries(PLACES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
 $('place').value = place;
@@ -302,8 +302,8 @@ function frame(ms) {
     }
     if (snapAt && quiet >= snapAt && calm > .99) { snapAt = 0; snap(); }
     if (!day.done && quiet >= DAY_END) {
-      day.done = true; day.quiet = quiet; day.end = (seen('yume') ? 'そのまま、ねむってしまった。' : '') + pick(ENDS);
-      if (!day.img) snap(); store(); say('きょうは、もうおやすみ。', 8); endAt = now + 9;
+      day.done = true; day.quiet = quiet; day.end = (seen('yume') ? 'そのまま、眠ってしまった。' : '') + pick(ENDS);
+      if (!day.img) snap(); store(); say('今日は、もうおやすみ。', 8); endAt = now + 9;
     }
     if (endAt && now > endAt) { endAt = 0; openDiary(true); }
     if (now - savedAt > 5) { savedAt = now; day.quiet = quiet; store(); }

@@ -2,9 +2,9 @@
 // ねこがきた日は、帰りぎわに、なにかひとつ置いていく。集めなくていい。ただ、のこるだけ。
 
 const GIFTS = {
-  hanabira: 'さくらの花びら', clover: 'よつばのクローバー', nukegara: 'セミのぬけがら', donguri: 'どんぐり', momiji: 'あかいもみじ',
-  matsubokkuri: 'まつぼっくり', biidama: 'ビー玉', mikan: 'みかん', sakuragai: 'さくら貝', makigai: 'まき貝', seaglass: 'シーグラス',
-  hane: 'とりのはね', tsubaki: 'つばきの花', kaki: 'ちいさなかき', nagaregi: 'ながれぎ'
+  hanabira: '桜の花びら', clover: '四つ葉のクローバー', nukegara: 'セミの抜けがら', donguri: 'どんぐり', momiji: '赤いもみじ',
+  matsubokkuri: '松ぼっくり', biidama: 'ビー玉', mikan: 'みかん', sakuragai: '桜貝', makigai: '巻き貝', seaglass: 'シーグラス',
+  hane: '鳥の羽', tsubaki: '椿の花', kaki: '小さな柿', nagaregi: '流木'
 };
 const GIFT_BY = {
   oka: {haru: ['hanabira', 'hanabira', 'clover'], natsu: ['nukegara', 'nukegara', 'clover'], aki: ['donguri', 'momiji'], fuyu: ['matsubokkuri']},
@@ -13,9 +13,8 @@ const GIFT_BY = {
   mori: {haru: ['hane', 'hane', 'clover'], natsu: ['hane', 'nukegara'], aki: ['donguri', 'matsubokkuri', 'momiji'], fuyu: ['matsubokkuri']}
 };
 const pickGift = (pl, se) => pick(GIFT_BY[pl][se]);
-// 絵日記の言葉に（かなで）
-const GIFT_KANA = {hanabira: 'さくらのはなびら', sakuragai: 'さくらがい', makigai: 'まきがい', tsubaki: 'つばきのはな', biidama: 'ビーだま'};
-const giftLine = d => `${COATS[d.coat] ? COATS[d.coat].name : 'ねこ'}が、かえりぎわに、${GIFT_KANA[d.gift] || GIFTS[d.gift]}をおいていった。`;
+// 絵日記の言葉に
+const giftLine = d => `${COATS[d.coat] ? COATS[d.coat].name : '猫'}が、帰りぎわに、${GIFTS[d.gift]}を置いていった。`;
 
 // おみやげの絵（c: 描く先、x,y: まんなか、s: 大きさ）
 function drawGift(c, key, x, y, s) {
