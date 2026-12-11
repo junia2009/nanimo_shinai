@@ -61,8 +61,9 @@ function inuWant(live) {
   const home = inuHome();
   if (place !== 'umibe' && place !== 'engawa' && fox.st === 'walk' && fox.x > 0 && fox.x < home + 140 * S && cool('fox')) { rest('fox', 1e6); inuNote('inu_kitsune');
     return T('fox', (k, dq) => { // キツネと、いっしょに
-      if (k.phase === 0) { if (fox.st === 'look') return {tx: fox.x + 40 * S, act: 'bow', face: -1};
-        if (fox.st === 'walk' && fox.x > -40 * S) return {tx: fox.x + 34 * S, act: 'run', face: -1, keep: 1};
+      if (k.phase === 0) { // キツネの、すこし前を。キツネがふりむいたら、むきあって「あそぼ」
+        if (fox.st === 'look') return {tx: fox.x - 64 * S, act: 'bow', face: 1};
+        if (fox.st === 'walk' && fox.x > -40 * S) return {tx: fox.x - 60 * S, act: 'run', face: -1, keep: 1};
         k.phase = 1; }
       if (k.phase === 1) { if (dog.x > -70 * S) return {tx: -90 * S, act: 'run', face: -1, fast: 1}; k.phase = 2; k.t = 0; }
       if (k.phase === 2) { dog.x = -80 * S; if (k.t < 6) return {tx: -80 * S, act: 'run', hide: 1}; k.phase = 3; }
@@ -160,7 +161,7 @@ function drawDog(dt, live, night) {
     const r = k.phase === 9 ? {tx: home, act: 'stand', done: 1, fast: 1} : k.upd(k, dq);
     const dx = r.tx - dog.x, sp = (r.slow ? 34 : r.fast ? 160 : 120) * S, step = Math.min(Math.abs(dx), sp * dq);
     dog.x += Math.sign(dx) * step; dog.yo += clamp((r.ty || 0) - dog.yo, -70 * S * dq, 70 * S * dq);
-    const moving = Math.abs(dx) > 3 * S;
+    const moving = Math.abs(dx) > (r.act === 'bow' && !r.keep ? 10 : 3) * S;
     if (moving) dog.face = Math.sign(dx); else if (r.face) dog.face = r.face;
     pose = {act: moving && !r.hop ? (r.slow ? 'walk' : 'run') : r.act, run: (moving && !r.hop) || r.keep ? 1 : 0, hop: r.hop, hide: r.hide, wag: r.wag};
     if (r.done && !moving && Math.abs(dog.yo) < 1 * S) { dog.mode = 'home'; dog.task = null; dog.sitUntil = quiet + 18; dog.face = -1; } }
