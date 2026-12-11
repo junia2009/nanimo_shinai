@@ -7,7 +7,7 @@ const since = id => quiet - evOfT(id); // そのできごとから、どれく�
 
 const owl = {stir: 0}, tentouM = {stir: 0}, yamo = {stir: 0};
 function resetMore() {
-  deer.st = risu.st = 'away'; deer.stir = risu.stir = 0; kit.next = 0; kit.at = -9; resetLife();
+  deer.st = risu.st = 'away'; deer.stir = risu.stir = 0; kit.next = 0; kit.at = -9; resetLife(); resetWorld();
 }
 function stirMore() {
   stirLife(); owl.stir = 2; tentouM.stir = 1.6; yamo.stir = 1.2; deer.stir = 3; risu.stir = 1.4;
@@ -37,7 +37,7 @@ function drawRareSky(dt, night) {
   }
   if (amb('fusen')) { // 赤い風船
     const k = since('fusen') / 55;
-    if (k < 1) { const x = W * (.12 + .3 * k) + Math.sin(now * .8) * 12 * S, y = lerp(H * .66, -.06 * H, k), c = mix('#e2483e', '#2a1a28', night * .7);
+    if (k < 1) { const x = W * (.12 + .3 * k) + Math.sin(now * .8) * 12 * S, y = lerp(H * .66, -.06 * H, k), c = mix(FUSEN_C[day ? vix(day, RARE[1], 3) : 0], '#2a1a28', night * .7);
       g.strokeStyle = 'rgba(90,80,80,.6)'; g.lineWidth = 1 * S; g.beginPath(); g.moveTo(x, y + 13 * S);
       for (let i = 1; i <= 8; i++) g.lineTo(x + Math.sin(now * 2 + i * .7) * 2.5 * S, y + 13 * S + i * 4 * S); g.stroke();
       ell(x, y, 10.5 * S, 13 * S, c); circ(x - 3.5 * S, y - 5 * S, 2.8 * S, 'rgba(255,255,255,.45)');
@@ -149,7 +149,7 @@ function drawFront(dt, live, night) {
 
 // ---- 雨 ----
 function drawRain(dt, night) {
-  const rain = rainNow(); if (rain <= .01) return;
+  const rain = Math.max(rainNow(), kitsuneAme()); if (rain <= .01) return;
   const lim = place === 'engawa' ? L.x0 - 30 * S : W, n = Math.round(W * H / 7000 * rain);
   g.strokeStyle = `rgba(${night > .5 ? '150,160,190' : '215,225,240'},${.4 * Math.min(1, rain * 1.5)})`; g.lineWidth = 1 * S; g.beginPath();
   for (let i = 0; i < n; i++) { const yy = (hh(i * 2 + 1) + now * (1.5 + hh(i * 3) * .5)) % 1, y = yy * H * 1.1 - H * .05, x = hh(i) * W * 1.15 - yy * W * .12;

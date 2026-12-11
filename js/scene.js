@@ -384,7 +384,7 @@ function drawSky(dt, live, night) {
   const rain = rainNow();
   if (day && day.weather !== 'はれ') { g.fillStyle = `rgba(160,166,182,${(day.weather === 'ゆき' ? .35 : day.weather === 'あめのちはれ' ? .1 + rain * .4 : .18) * (1 - night)})`; g.fillRect(0, 0, W, H); }
   if (night > 0) {
-    const boost = has('fuyuboshi') ? 1 + ss(350, 380, ph) * .5 : 1;
+    const boost = (has('fuyuboshi') ? 1 + ss(350, 380, ph) * .5 : 1) * (has('yami') ? 1.5 : 1);
     for (const s of stars) { const a = Math.min(1, boost * night * (.4 + .6 * Math.abs(Math.sin(now / s.tw + s.k * 9))) * ss(s.k * 80 + 170, s.k * 80 + 230, ph));
       if (a > .02) circ(s.x, s.y, s.r, `rgba(255,252,235,${a})`); }
     const mw = has('ginga') ? ss(350, 400, ph) : 0;
@@ -401,11 +401,12 @@ function drawSky(dt, live, night) {
   if (sun.on) { const sr = 36 * S, halo = g.createRadialGradient(sun.x, sun.y, sr * .5, sun.x, sun.y, sr * 4);
     halo.addColorStop(0, sun.c.replace('rgb', 'rgba').replace(')', ',.5)')); halo.addColorStop(1, 'rgba(255,200,150,0)');
     g.globalAlpha = 1 - rain * .85; g.fillStyle = halo; g.fillRect(sun.x - sr * 4, sun.y - sr * 4, sr * 8, sr * 8); circ(sun.x, sun.y, sr, sun.c); g.globalAlpha = 1; }
-  const mt = ss(180, 280, ph), moon = {t: mt, x: W * lerp(L.moon[0], L.moon[1], mt), y: lerp(L.moon[2], H * .16, mt)};
+  const mA = day && day.moon != null ? day.moon : null, mT = mA != null ? moonRiseT(mA) : 180, lit = mA != null ? moonLit(mA) : 1;
+  const mt = ss(mT, mT + 100, ph), moon = {t: mt, x: W * lerp(L.moon[0], L.moon[1], mt), y: lerp(L.moon[2], H * .16, mt)};
   if (mt > 0) { const big = season === 'aki' ? 1.25 : 1, hazy = season === 'haru' ? 2 : 1, mr = 26 * S * big;
-    const mg = g.createRadialGradient(moon.x, moon.y, mr, moon.x, moon.y, mr * (5 + hazy * 1.2)); mg.addColorStop(0, `rgba(255,250,220,${.22 + hazy * .04})`); mg.addColorStop(1, 'rgba(255,250,220,0)');
+    const mg = g.createRadialGradient(moon.x, moon.y, mr, moon.x, moon.y, mr * (5 + hazy * 1.2)); mg.addColorStop(0, `rgba(255,250,220,${(.22 + hazy * .04) * (.3 + .7 * lit)})`); mg.addColorStop(1, 'rgba(255,250,220,0)');
     g.fillStyle = mg; g.fillRect(moon.x - mr * 10, moon.y - mr * 10, mr * 20, mr * 20);
-    circ(moon.x, moon.y, mr, season === 'haru' ? '#f6ecd0' : '#fbf3d2'); circ(moon.x - mr * .3, moon.y - mr * .2, mr * .18, '#ece1b8'); circ(moon.x + mr * .25, moon.y + mr * .3, mr * .12, '#ece1b8'); }
+    drawMoonDisc(moon.x, moon.y, mr, mA != null ? mA : 14.8, season === 'haru' ? '#f6ecd0' : '#fbf3d2'); }
   drawNiji(night);
   // 流れ星
   if (amb('nagare') && live && Math.random() < dt / 9) shoot.push({x: rnd(W * .2, W), y: rnd(0, H * .3), t: 0});
@@ -435,6 +436,7 @@ function drawSky(dt, live, night) {
       ell(x, y, r * 2.2, r * .8, col); circ(x - r * .8, y - r * .3, r * .9, col); circ(x + r * .4, y - r * .5, r * 1.1, col); }
     g.globalAlpha = 1; }
   drawRareSky(dt, night);
+  drawWorldSky(dt, live, night, sun, moon);
   const ny = amb('nyudo') ? (mode === 'title' ? 1 : ss(0, 8, quiet)) : 0;
   if (ny > 0) { g.globalAlpha = ny * (1 - night * .6); const bx = W * .14, by = place === 'umibe' ? L.hz : H * .6;
     for (const [x, y, r] of NYUDO) circ(bx + x * S, by + y * S, r * S, '#d6e0ec');
@@ -472,6 +474,7 @@ function drawOka(dt, live, night) {
   g.fillStyle = pc('far2'); g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, H * .67 - Math.sin(x / W * 3.2 + 2) * 26 * S);
   g.lineTo(W, H); g.fill();
+  drawFar(dt, live, night);
   drawFlyers(dt, live);
   drawTanuki(dt, night); // 丘のうしろから
   const hg = g.createLinearGradient(0, H * .68, 0, H); hg.addColorStop(0, pc('hillT')); hg.addColorStop(1, pc('hillB'));
@@ -487,6 +490,7 @@ function drawEngawa(dt, live, night) {
   g.fillStyle = pc('far1'); g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, H * .55 - Math.sin(x / W * 5 + 1) * 30 * S - Math.sin(x / W * 13) * 10 * S);
   g.lineTo(W, H); g.fill();
+  drawFar(dt, live, night);
   drawFlyers(dt, live);
   // 生垣
   const top = x => H * .575 - Math.abs(Math.sin(x / (26 * S))) * 10 * S;
@@ -592,6 +596,7 @@ function drawUmibe(dt, live, night, sun, moon) {
     circ(lx, lyT, 8 * S, `rgba(255,240,180,${.3 * lit})`); circ(lx, lyT, 3 * S, `rgba(255,248,210,${lit})`);
     for (const fx of [.12, .34, .5]) circ(W * fx, hz + 2 * S, 1.6 * S, `rgba(255,220,140,${lit * night})`); } // 漁火
   else circ(lx, ly - 37 * S, 3 * S, tw);
+  drawFar(dt, live, night);
   drawFlyers(dt, live);
   // くい
   g.fillStyle = ramp([[0, '#6a5240'], [230, '#14101a']], ph); g.fillRect(L.perch[0] - 4 * S, L.perch[1], 8 * S, H * .07);
@@ -671,6 +676,7 @@ function draw(dt) {
   for (const p of puffs) { p.t += dt; const a = .45 * (1 - p.t / 2.4); if (a > 0) circ(p.x - p.t * 12 * S, p.y - p.t * 7 * S, (3 + p.t * 6) * S, `rgba(255,255,255,${a})`); }
   puffs = puffs.filter(p => p.t < 2.4);
   drawCat(dt, live);
+  drawWorldFront(dt, live, night);
   drawBird(dt, live, place === 'umibe' ? 0 : sway);
   if (place === 'oka') { drawButterfly(dt, live); drawTonbo(dt, live); drawRabbit(dt, live); }
   if (place === 'engawa') { drawButterfly(dt, live); drawFrog(dt, live); drawSnail(dt); }
