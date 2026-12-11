@@ -160,8 +160,17 @@ function drawCat(dt, live) {
   if (cat.st === 'away' && has('neko') && quiet > 50 && live) { cat.st = 'come'; cat.x = W + 40 * S; cat.v = Math.max(45 * S, (cat.x - target) / 10); }
   if (cat.st === 'come') { cat.x -= cat.v * dt; if (cat.x <= target) { cat.x = target; cat.st = 'sleep'; } }
   if (cat.st === 'sleep') cat.x = target;
+  // ねこのおみやげ：となりの人がねむったら、のびをして、そっと帰っていく
+  if (cat.st === 'sleep' && live && day && !day.done && !day.gift && quiet >= 318) {
+    cat.st = 'stretch'; cat.t = 0; day.gift = pickGift(day.place, day.season); store();
+    say(`${COATS[day.coat] ? COATS[day.coat].name : 'ねこ'}が、そっと帰っていった。`, 7);
+  }
+  if (cat.st === 'stretch') { cat.t += dt; if (cat.t > 2.6) cat.st = 'leave'; }
+  if (cat.st === 'leave') { cat.x += 50 * S * dt; if (cat.x > W + 60 * S) cat.st = 'gone'; }
+  if (day && day.gift && (cat.st === 'stretch' || cat.st === 'leave' || cat.st === 'gone')) { // おいていったもの
+    g.globalAlpha = 1 - ss(200, 300, ph) * .55; drawGift(g, day.gift, target - 4 * S, L.ground(target) - 5 * S, 1.7 * S); g.globalAlpha = 1; }
   cat.stir = Math.max(0, cat.stir - dt);
-  if (cat.st === 'away') return;
+  if (cat.st === 'away' || cat.st === 'gone') return;
   const C = COATS[day && day.coat] || COATS.chatora, cy = L.ground(cat.x), fur = r3(C.fur), dark = ramp([[0, C.dark[0]], [230, C.dark[1]]], ph);
   if (cat.st === 'sleep') {
     const lift = Math.sin(Math.min(1, cat.stir / 2.2) * Math.PI) * 7 * S, pose = (day && day.pose) || 'maru', yawn = yawnNow();
@@ -194,14 +203,24 @@ function drawCat(dt, live) {
     if (lift > 2 * S && !yawn) circ(hx - 3 * S, hy, 1.6 * S, '#2a2020');
     else { g.lineWidth = 1.2 * S; g.beginPath(); g.arc(hx - 3 * S, hy, 2 * S, .2, Math.PI - .2); g.stroke(); }
     if (yawn) { ell(hx - 2 * S, hy + 4 * S, 2.6 * S, 3.4 * S * yawn, '#6a2a30'); ell(hx - 2 * S, hy + 5 * S, 1.4 * S, 1.6 * S * yawn, '#e07a80'); } // ふあぁ
+  } else if (cat.st === 'stretch') { // ぐーっと、のび
+    const k = Math.sin(Math.min(1, cat.t / 2.6) * Math.PI), x = cat.x;
+    g.strokeStyle = fur; g.lineWidth = 4 * S;
+    line(x - 12 * S, cy - 6 * S, x - 20 * S - k * 6 * S, cy - 1 * S); line(x + 10 * S, cy - 12 * S, x + 12 * S, cy - 1 * S);
+    ell(x, cy - 12 * S - k * 2 * S, 19 * S + k * 3 * S, 7 * S, fur, .25 * k); catMarks(C, x, cy - 12 * S - k * 2 * S, 19 * S, 7 * S);
+    const hx = x - 18 * S - k * 3 * S, hy = cy - 12 * S + k * 4 * S; circ(hx, hy, 8 * S, fur);
+    g.fillStyle = fur; g.beginPath(); g.moveTo(hx - 7 * S, hy - 4 * S); g.lineTo(hx - 5 * S, hy - 13 * S); g.lineTo(hx, hy - 6 * S); g.lineTo(hx + 5 * S, hy - 13 * S); g.lineTo(hx + 7 * S, hy - 4 * S); g.fill();
+    g.strokeStyle = dark; g.beginPath(); g.moveTo(x + 17 * S, cy - 16 * S); g.quadraticCurveTo(x + 26 * S, cy - 34 * S, x + 22 * S, cy - 44 * S); g.stroke();
   } else {
     const step = Math.sin(now * 8) * 3 * S;
+    if (cat.st === 'leave') { g.save(); g.translate(cat.x * 2, 0); g.scale(-1, 1); } // 右へ帰っていく
     ell(cat.x, cy - 16 * S, 18 * S, 8 * S, fur); catMarks(C, cat.x, cy - 16 * S, 18 * S, 8 * S);
     g.strokeStyle = fur; g.lineWidth = 4 * S;
     line(cat.x - 10 * S, cy - 12 * S, cat.x - 10 * S + step, cy - 1 * S); line(cat.x + 10 * S, cy - 12 * S, cat.x + 10 * S - step, cy - 1 * S);
     const hx = cat.x - 18 * S; circ(hx, cy - 24 * S, 8 * S, fur);
     g.fillStyle = fur; g.beginPath(); g.moveTo(hx - 7 * S, cy - 28 * S); g.lineTo(hx - 5 * S, cy - 37 * S); g.lineTo(hx, cy - 30 * S); g.lineTo(hx + 5 * S, cy - 37 * S); g.lineTo(hx + 7 * S, cy - 28 * S); g.fill();
     g.strokeStyle = dark; g.beginPath(); g.moveTo(cat.x + 17 * S, cy - 18 * S); g.quadraticCurveTo(cat.x + 30 * S, cy - 26 * S, cat.x + 28 * S, cy - 38 * S); g.stroke();
+    if (cat.st === 'leave') g.restore();
   }
 }
 

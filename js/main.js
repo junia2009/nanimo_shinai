@@ -32,6 +32,7 @@ const jdate = s => { const [y, m, d] = s.split('-').map(Number); const w = '日�
 const dSeason = d => SEASONS[d.season] ? d.season : seasonOf(Number(String(d.date).split('-')[1]));
 const dPlace = d => PLACES[d.place] ? d.place : 'oka';
 const catText = (d, id, s) => (id === 'neko' || id === 'akubi') && d && COATS[d.coat] ? s.replace('ねこ', COATS[d.coat].name) : s; // その日のねこの毛色で
+const giftTag = d => d.gift && GIFTS[d.gift] ? `<canvas class="gift" width="96" height="96" data-g="${d.gift}" title="${GIFTS[d.gift]}" aria-label="ねこのおみやげ：${GIFTS[d.gift]}"></canvas>` : '';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 // ---- 一日のはじまり ----
@@ -53,7 +54,7 @@ function enterDay() {
   quiet = ph = day.quiet; snapAt = 0; endAt = 0;
   makeClouds(day.weather === 'はれ' ? 5 : 9);
   resetScene();
-  if (seen('neko')) cat.st = 'sleep';
+  if (seen('neko')) cat.st = day.gift ? 'gone' : 'sleep';
   if (seen('kotori') || seen('kamome')) bird.st = 'perch';
 }
 
@@ -89,6 +90,7 @@ function diaryText(d) {
   const list = PLACES[dPlace(d)].ev[dSeason(d)];
   const evs = d.lines.map(id => list.find(e => e.id === id) || ALL_EV.find(e => e.id === id)).filter(Boolean);
   const ls = evs.filter(e => !e.hide).map(e => catText(d, e.id, e.line));
+  if (d.gift && GIFTS[d.gift]) ls.push(giftLine(d));
   if (!ls.length) return evs.length ? 'ぼんやり、そとをながめていた。' + (d.end || '') : 'きょうは、ただぼんやりした。それでいい。';
   return ls.join('') + (d.end || '');
 }
@@ -111,9 +113,10 @@ function openDiary(ending) {
   const days = book.days.filter(d => d.lines.length || d.done);
   $('pages').innerHTML = days.length ? days.map(d => `<article class="page">
       <h3>${esc(jdate(d.date))}<span>${esc(PLACES[dPlace(d)].name)}・${esc(SEASONS[dSeason(d)].name)}・${esc(d.weather)}</span></h3>
-      ${typeof d.img === 'string' && d.img.startsWith('data:image/jpeg') ? `<figure><img src="${d.img}" alt="その日の絵"></figure>` : '<figure class="blank">（え）</figure>'}
+      ${typeof d.img === 'string' && d.img.startsWith('data:image/jpeg') ? `<figure><img src="${d.img}" alt="その日の絵">${giftTag(d)}</figure>` : `<figure class="blank">（え）${giftTag(d)}</figure>`}
       <p class="lines">${esc(diaryText(d))}</p></article>`).join('')
     : '<div class="empty">まだ、なにも書かれていません。<br>なにもしない一日を、すごしてみてください。</div>';
+  for (const c of document.querySelectorAll('canvas.gift')) { const x = c.getContext('2d'); x.scale(2, 2); drawGift(x, c.dataset.g, 24, 24, 2.6); }
   $('nav').hidden = days.length < 2;
   $('backBtn').hidden = !fromPlay || !day || day.done;
   $('newDayBtn').hidden = !ending;
