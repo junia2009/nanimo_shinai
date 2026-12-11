@@ -7,10 +7,10 @@ const since = id => quiet - evOfT(id); // そのできごとから、どれく�
 
 const owl = {stir: 0}, tentouM = {stir: 0}, yamo = {stir: 0};
 function resetMore() {
-  deer.st = risu.st = 'away'; deer.stir = risu.stir = 0; kit.next = 0; kit.at = -9;
+  deer.st = risu.st = 'away'; deer.stir = risu.stir = 0; kit.next = 0; kit.at = -9; resetLife();
 }
 function stirMore() {
-  owl.stir = 2; tentouM.stir = 1.6; yamo.stir = 1.2; deer.stir = 3; risu.stir = 1.4;
+  stirLife(); owl.stir = 2; tentouM.stir = 1.6; yamo.stir = 1.2; deer.stir = 3; risu.stir = 1.4;
 }
 
 // ---- 虹 ----

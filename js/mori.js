@@ -42,7 +42,7 @@ function drawMori(dt, live, night) {
   for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, back + Math.sin(x / W * 7) * 3 * S);
   g.lineTo(W, H); g.fill();
   if (!fuyu) { g.strokeStyle = r4(MORI.floor[season][1]); g.lineWidth = 1.5 * S; // 下草
-    for (let i = 0; i < 46; i++) { const x = hh(i + 70) * W, y = back + 16 * S + hh(i + 90) ** .7 * (H - back - 20 * S), k = .5 + (y - back) / (H - back), sw = Math.sin(now * 1.1 + i) * 2 * S;
+    for (let i = 0; i < 46; i++) { const x = hh(i + 70) * W, y = back + 16 * S + hh(i + 90) ** .7 * (H - back - 20 * S), k = .5 + (y - back) / (H - back), sw = Math.sin(now * 1.1 + i) * 2 * S * (1 + gust * 2) + gust * 5 * S;
       for (let j = -2; j <= 2; j++) line(x + j * 3 * S * k, y, x + j * 6 * S * k + sw, y - (12 - Math.abs(j) * 3) * S * k); } }
   // 雪の上の、ちいさな足あと
   if (amb('ashiato')) { g.fillStyle = `rgba(110,120,160,${.35 * ss(0, 4, since('ashiato'))})`;

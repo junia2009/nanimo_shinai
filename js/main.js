@@ -31,7 +31,7 @@ const ymd = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const jdate = s => { const [y, m, d] = s.split('-').map(Number); const w = '日月火水木金土'[new Date(y, m - 1, d).getDay()]; return `${m}月${d}日（${w}）`; };
 const dSeason = d => SEASONS[d.season] ? d.season : seasonOf(Number(String(d.date).split('-')[1]));
 const dPlace = d => PLACES[d.place] ? d.place : 'oka';
-const catText = (d, id, s) => id === 'neko' && d && COATS[d.coat] ? s.replace('ねこ', COATS[d.coat].name) : s; // その日のねこの毛色で
+const catText = (d, id, s) => (id === 'neko' || id === 'akubi') && d && COATS[d.coat] ? s.replace('ねこ', COATS[d.coat].name) : s; // その日のねこの毛色で
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 // ---- 一日のはじまり ----
@@ -40,8 +40,9 @@ function newDay() {
   let plan = PLACES[place].ev[season].filter(e => Math.random() < e.p).map(e => e.id);
   if (weather === 'ゆき' && !plan.includes('yuki')) plan.push('yuki');
   if (weather === 'あめのちはれ') plan = [...plan.filter(id => !RAIN_SKIP.includes(id)), 'ame', 'niji'];
-  const coat = pick(Object.keys(COATS));
-  day = {date: ymd(new Date()), place, season, weather, coat, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
+  if (!plan.includes('neko')) plan = plan.filter(id => id !== 'akubi'); // あくびは、ねこがきた日だけ
+  const coat = pick(Object.keys(COATS)), pose = pick(season === 'natsu' ? ['maru', 'kobako', 'hesoten'] : ['maru', 'maru', 'kobako']);
+  day = {date: ymd(new Date()), place, season, weather, coat, pose, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
   book.days.push(day); if (book.days.length > 60) book.days.shift();
   store();
 }
@@ -163,7 +164,7 @@ $('snd').addEventListener('change', e => sfx.set(e.target.checked));
 
 // ---- 音 ----
 const sfx = {
-  ctx: null, master: null, wind: null, sea: null, rain: null, brook: null, on: true, cricketAt: 0, chirpAt: 0, semiAt: 0, furinAt: 0, owlAt: 0,
+  ctx: null, master: null, wind: null, sea: null, rain: null, brook: null, on: true, cricketAt: 0, chirpAt: 0, semiAt: 0, furinAt: 0, owlAt: 0, tonbiAt: 0, higuAt: 0, beeAt: 0,
   init(on) {
     this.on = on;
     if (this.ctx) { this.set(on); return; }
@@ -208,12 +209,16 @@ const sfx = {
   },
   hoot() { this.tone(430, 390, .32, .05); this.tone(450, 380, .5, .045, .6); }, // ホウ、ホウ
   drum() { for (let i = 0; i < 12; i++) this.tone(1300, 700, .025, .05 * (1 - i / 16), i * .055, 'triangle'); }, // コココココ
+  tonbi() { this.tone(2300, 1700, .9, .028); for (let i = 0; i < 3; i++) this.tone(2000, 1550, .16, .024, 1 + i * .2); }, // ピーヒョロロ
+  higurashi() { for (let i = 0; i < 9; i++) this.tone(4900 - i * 60, 4400 - i * 60, .13, .014 * (1 - i / 11), i * .17); }, // カナカナカナ
+  rumble() { this.tone(70, 38, 2.6, .09, 1.2, 'triangle'); this.tone(52, 34, 3, .07, 1.4); }, // ゴロゴロ
+  buzz() { this.tone(225, 235, .7, .01, 0, 'sawtooth'); },
   boom() { this.tone(90, 38, 1.1, .1, .7); this.tone(160, 60, .4, .04, .7, 'triangle'); },
   tick() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime, umi = place === 'umibe';
-    this.sea.gain.setTargetAtTime(umi ? .05 + .12 * Math.max(0, Math.sin(now * .9 + .6)) : 0, t, .25); // 波：よせては、かえす
-    this.wind.gain.setTargetAtTime(umi ? .05 : place === 'mori' ? .07 : .12, t, .5);
+    this.sea.gain.setTargetAtTime(umi ? .05 + .12 * Math.max(0, Math.sin(now * .9 + .6)) + surgeNow() * .12 : 0, t, .25); // 波：よせては、かえす
+    this.wind.gain.setTargetAtTime((umi ? .05 : place === 'mori' ? .07 : .12) + gust * .16, t, .3);
     this.rain.gain.setTargetAtTime(rainNow() * .1, t, .5); // しとしと
     this.brook.gain.setTargetAtTime(place === 'mori' ? .045 + .02 * Math.sin(now * 1.7) + .01 * Math.sin(now * 4.3) : 0, t, .2); // せせらぎ
     if (!this.on || mode !== 'play') return;
@@ -222,6 +227,9 @@ const sfx = {
     if (amb('semi') && ph < 150 && now > this.semiAt) { this.semiAt = now + rnd(6, 11); this.semi(.02 * (1 - ss(100, 150, ph))); }
     if (amb('furin') && now > this.furinAt) { this.furinAt = now + rnd(5, 13); this.furin(); }
     if (amb('fukurou') && now > this.owlAt) { this.owlAt = now + rnd(8, 15); this.hoot(); }
+    if (amb('tonbi') && ph < 160 && now > this.tonbiAt) { this.tonbiAt = now + rnd(14, 24); this.tonbi(); }
+    if (amb('higurashi') && ph < 190 && now > this.higuAt) { this.higuAt = now + rnd(7, 12); this.higurashi(); }
+    if (amb('mitsubachi') && ph < 140 && now > this.beeAt) { this.beeAt = now + rnd(3, 7); this.buzz(); }
     const bugs = umi ? 0 : season === 'aki' ? (amb('mushi') ? 2.6 : night) : season === 'natsu' ? night : 0;
     if (bugs > .3 && now > this.cricketAt) { this.cricketAt = now + rnd(.6, 2.2) / Math.min(2, bugs);
       const f = season === 'aki' ? rnd(3600, 4600) : 4300;

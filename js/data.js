@@ -117,6 +117,42 @@ const PLACES = {
       shika(.7), yuki(.6), tsuki.fuyu, fukurou(.6)]
   }}
 };
+// 動く自然と、いきもの（場所・季節ごとに足す）
+const L2 = {
+  kaze: E(55, 'kaze', .5, 2, '風が、さあっとふきぬけた。', 'かぜが、さあっとふきぬけていった。'),
+  kumokage: E(25, 'kumokage', .5, 2, '雲のかげが、地面をすべっていく。', 'くものかげが、じめんをすうっとすべっていった。'),
+  inazuma: E(135, 'inazuma', .35, 6, '遠くの入道雲が、ぴかっと光った。', 'とおくのにゅうどうぐもが、ぴかっとひかった。ゴロゴロって、きこえた。'),
+  kiri: E(240, 'kiri', .5, 5, '夜の森に、きりがたちこめてきた。', 'よるのもりに、きりがふわりとたちこめた。'),
+  kazahana: E(50, 'kazahana', .4, 4, '晴れているのに、雪がちらちら。風花だ。', 'はれているのに、ゆきがちらちらまっていた。かざはなだって。'),
+  oonami: E(60, 'oonami', .5, 3, 'ときどき、大きな波が、ざぶんとよせる。', 'ときどき、おおきななみが、ざぶんとよせてきた。'),
+  daisankaku: E(360, 'daisankaku', .5, 7, '夏の大三角が、きらきら。', 'なつのだいさんかくを、みつけた。'),
+  sakana: E(60, 'sakana', .5, 4, '小川で、さかながぴちゃんとはねた。', 'おがわで、さかながぴちゃんとはねた。'),
+  tsubame: E(35, 'tsubame', .5, 3, 'ツバメが、すいーっと低くとんでいく。', 'ツバメが、すいーっとひくくとんでいた。'),
+  tonbi: E(50, 'tonbi', .45, 3, 'トンビが、空でわをかいている。ピーヒョロロ。', 'トンビが、ピーヒョロロって、そらでわをかいていた。'),
+  koumori: E(150, 'koumori', .5, 4, 'コウモリが、ひらひらとびまわっている。', 'ゆうがた、コウモリがひらひらとびまわっていた。'),
+  higurashi: E(110, 'higurashi', .6, 3, 'ヒグラシが、カナカナカナ……と鳴いている。', 'ヒグラシが、カナカナないていた。'),
+  mukudori: E(115, 'mukudori', .5, 5, 'ムクドリの大群が、空でうねっている。', 'たくさんのムクドリが、そらでぐるぐるうねっていた。'),
+  hakucho: E(100, 'hakucho', .5, 6, '白鳥が、ならんでとんでいく。', 'はくちょうが、ならんでとんでいった。'),
+  kitsune: E(125, 'kitsune', .4, 6, 'キツネが、そっととおりすぎていく。', 'キツネが、とことこ、とおりすぎていった。'),
+  inu: E(80, 'inu', .3, 4, 'とおくを、いぬがかけていった。', 'とおくを、いぬがげんきにかけていった。'),
+  kawasemi: E(75, 'kawasemi', .35, 6, 'カワセミが、小川の上を、青くとんでいった。', 'カワセミが、あおくひかって、おがわのうえをとんでいった。'),
+  kamo: E(70, 'kamo', .5, 5, 'カモの親子が、小川をながれていく。', 'カモのおやこが、おがわをすいすいながれていった。'),
+  yadokari: E(70, 'yadokari', .4, 4, 'ヤドカリが、のそのそ歩いている。', 'ヤドカリが、かいをせおって、のそのそあるいていた。'),
+  niwasuzume: E(50, 'niwasuzume', .5, 3, '庭で、すずめがぴょんぴょんはねている。', 'にわで、すずめがぴょんぴょんはねていた。'),
+  mitsubachi: E(20, 'mitsubachi', .5, 2, 'ミツバチが、花のまわりでぶんぶん。', 'ミツバチが、はなのまわりでぶんぶんいっていた。'),
+  ari: E(45, 'ari', .4, 3, 'アリが、一列になって歩いている。', 'アリが、いちれつになって、せっせとあるいていた。'),
+  akubi: E(150, 'akubi', .6, 3, 'ねこが、大きなあくびをした。', 'ねこが、おおきなあくびをした。')
+};
+const ADD = { // 場所 → 季節 → 足すもの
+  oka: {haru: 'kaze kumokage tsubame tonbi inu mitsubachi', natsu: 'kaze kumokage tsubame tonbi inu inazuma koumori higurashi ari daisankaku',
+    aki: 'kaze kumokage tonbi inu mukudori', fuyu: 'kaze kumokage tonbi hakucho kitsune kazahana'},
+  engawa: {haru: 'kaze tsubame niwasuzume mitsubachi', natsu: 'kaze tsubame niwasuzume koumori higurashi', aki: 'kaze niwasuzume', fuyu: 'kaze kazahana'},
+  umibe: {haru: 'kaze kumokage tsubame tonbi inu oonami yadokari', natsu: 'kaze kumokage tsubame tonbi inu oonami yadokari inazuma higurashi daisankaku',
+    aki: 'kaze kumokage tonbi inu oonami mukudori', fuyu: 'kaze kumokage tonbi oonami hakucho kazahana'},
+  mori: {haru: 'kaze kumokage sakana kawasemi kiri', natsu: 'kaze kumokage sakana kawasemi koumori higurashi daisankaku',
+    aki: 'kaze kumokage sakana kamo kitsune kiri', fuyu: 'kaze kumokage kamo kitsune'}
+};
+for (const p in ADD) for (const s in ADD[p]) PLACES[p].ev[s].push(...ADD[p][s].split(' ').map(k => L2[k]), L2.akubi);
 for (const p of Object.values(PLACES)) for (const s in p.ev) p.ev[s].push(...RARE, ...(s === 'haru' || s === 'natsu' ? [shabon] : []), ...(s === 'fuyu' ? [] : [ame, niji]));
 for (const p of Object.values(PLACES)) for (const s in p.ev) p.ev[s].sort((a, b) => a.t - b.t);
 const ALL_EV = Object.values(PLACES).flatMap(p => Object.values(p.ev).flat());
@@ -127,7 +163,7 @@ const SEASONS = {
   aki: {name: 'あき', weather: ['はれ', 'はれ', 'はれ', 'くもりときどきはれ', 'あめのちはれ']},
   fuyu: {name: 'ふゆ', weather: ['はれ', 'はれ', 'ゆき']}
 };
-const RAIN_SKIP = ['kumo', 'chou', 'tonbo', 'wata', 'shabon', 'hikoukigumo', 'fusen', 'komorebi', 'tentou']; // 雨の日には、おきないこと
+const RAIN_SKIP = ['kumo', 'kumokage', 'tonbi', 'mitsubachi', 'ari', 'inu', 'chou', 'tonbo', 'wata', 'shabon', 'hikoukigumo', 'fusen', 'komorebi', 'tentou']; // 雨の日には、おきないこと
 const DAY_END = 430;
 const ENDS = ['なんにもしなかったけど、いい日だった。', 'きょうは、それだけ。でも、それでいい。', 'またあした、ここにこよう。'];
 const seasonOf = m => m >= 3 && m <= 5 ? 'haru' : m >= 6 && m <= 8 ? 'natsu' : m >= 9 && m <= 11 ? 'aki' : 'fuyu';
