@@ -31,12 +31,12 @@ const ymd = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const jdate = s => { const [y, m, d] = s.split('-').map(Number); const w = '日月火水木金土'[new Date(y, m - 1, d).getDay()]; return `${m}月${d}日（${w}）`; };
 const dSeason = d => SEASONS[d.season] ? d.season : seasonOf(Number(String(d.date).split('-')[1]));
 const dPlace = d => PLACES[d.place] ? d.place : 'oka';
-const catText = (d, id, s) => ['neko', 'akubi', 'koneko', 'negoto'].includes(id) && d && COATS[d.coat] ? s.replace('ねこ', COATS[d.coat].name) : s; // その日のねこの毛色で
+const catText = (d, id, s) => ['neko', 'akubi', 'koneko', 'negoto', 'kezukuroi', 'shippo', 'mimi', 'meaatta'].includes(id) && d && COATS[d.coat] ? s.replace('ねこ', COATS[d.coat].name) : s; // その日のねこの毛色で
 const giftTag = d => d.gift && GIFTS[d.gift] ? `<canvas class="gift" width="96" height="96" data-g="${d.gift}" title="${GIFTS[d.gift]}" aria-label="ねこのおみやげ：${GIFTS[d.gift]}"></canvas>` : '';
 // その日の言いかた（同じ日なら、いつも同じ）
 const hashStr = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const vix = (d, e, n) => hashStr(`${d.seed || 0}|${d.date}|${e.id}`) % n;
-const textsOf = (d, e) => (e.dyn && e.dyn(d)) || [e.says || [e.say], e.lines || [e.line]]; // 月のように、その日できまる言いかたもある
+const textsOf = (d, e) => firstTexts(d, e) || (e.dyn && e.dyn(d)) || [e.says || [e.say], e.lines || [e.line]]; // 月のように、その日できまる言いかたもある
 const sayOf = (d, e) => { const a = textsOf(d, e)[0]; return a[vix(d, e, a.length)]; };
 const lineOf = (d, e) => { const a = textsOf(d, e)[1]; return a[vix(d, e, a.length)]; };
 // 絵日記には、その日いちばん心にのこったものを、6つまで
@@ -54,7 +54,7 @@ function newDay() {
   if (!plan.includes('neko')) plan = plan.filter(id => id !== 'akubi'); // あくびは、ねこがきた日だけ
   const wp = worldPlan(plan, weather, place, season); plan = wp.plan; // ほんとうの月と、こよみと
   const coat = pick(Object.keys(COATS)), pose = pick(season === 'natsu' ? ['maru', 'kobako', 'hesoten'] : ['maru', 'maru', 'kobako']);
-  day = {date: ymd(new Date()), place, season, weather, coat, pose, seed: Math.floor(Math.random() * 1e6), moon: wp.moon, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
+  day = {date: ymd(new Date()), place, season, weather, coat, pose, seed: Math.floor(Math.random() * 1e6), moon: wp.moon, kinen: wp.kinen, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
   book.days.push(day); if (book.days.length > 60) book.days.shift();
   store();
 }
@@ -242,7 +242,7 @@ const sfx = {
     if (!this.ctx) return;
     const t = this.ctx.currentTime, umi = place === 'umibe';
     this.sea.gain.setTargetAtTime(umi ? .05 + .12 * Math.max(0, Math.sin(now * .9 + .6)) + surgeNow() * .12 : 0, t, .25); // 波：よせては、かえす
-    this.wind.gain.setTargetAtTime((umi ? .05 : place === 'mori' ? .07 : .12) + gust * .16, t, .3);
+    this.wind.gain.setTargetAtTime(((umi ? .05 : place === 'mori' ? .07 : .12) + gust * .16 + windK() * .08) * (1 - fogK() * .5), t, .3);
     this.rain.gain.setTargetAtTime(Math.max(rainNow(), kitsuneAme()) * .1, t, .5); // しとしと
     this.brook.gain.setTargetAtTime(place === 'mori' ? .045 + .02 * Math.sin(now * 1.7) + .01 * Math.sin(now * 4.3) : 0, t, .2); // せせらぎ
     if (!this.on || mode !== 'play') return;
@@ -282,7 +282,7 @@ function frame(ms) {
     if (!day.done) quiet += dt * calm;
     ph = quiet;
     for (const e of evList()) if (quiet >= evT(e) && day.plan.includes(e.id) && !day.lines.includes(e.id)) {
-      day.lines.push(e.id); say(catText(day, e.id, sayOf(day, e))); store();
+      day.lines.push(e.id); firstCheck(day, e.id); say(catText(day, e.id, sayOf(day, e))); store();
       if (e.w >= day.w) { day.w = e.w; snapAt = quiet + 4; }
     }
     if (snapAt && quiet >= snapAt && calm > .99) { snapAt = 0; snap(); }

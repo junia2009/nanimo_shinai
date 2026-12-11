@@ -91,6 +91,76 @@ RARE[1].says = ['赤い風船が、空にのぼっていく。', '青い風船�
 RARE[1].lines = ['あかいふうせんが、そらへのぼっていった。', 'あおいふうせんが、そらへのぼっていった。', 'きいろいふうせんが、そらへのぼっていった。'];
 const FUSEN_C = ['#e2483e', '#4a86d8', '#f0c040'];
 
+// ---- 天気：くもり・風のつよい日・霧のち晴れ ----
+for (const [se, ws] of [['haru', ['かぜ', 'きりのちはれ']], ['natsu', ['くもり', 'きりのちはれ']], ['aki', ['かぜ', 'きりのちはれ', 'くもり']], ['fuyu', ['かぜ', 'くもり']]]) SEASONS[se].weather.push(...ws);
+addW(ALLP, ALLS, V(3, 'kumorizora', 0, 2, ['空は、いちめんの雲。しずかな日。', 'くもり空。お日さまは、雲のうしろ。'], ['そらは、いちめんくもっていた。しずかなひだった。', 'くもりのひだった。おひさまは、くものうしろにいた。']));
+addW(ALLP, ALLS, V(165, 'kumoma', 0, 5, ['雲のきれまから、星がのぞいた。'], ['よるになって、くものきれまから、ほしがのぞいた。']));
+addW(ALLP, ALLS, V(3, 'kyoufuu', 0, 3, ['きょうは、風がつよい。', 'びゅうっと、風。草が、ずっとなびいている。'], ['かぜのつよいひだった。', 'かぜがびゅうびゅうふいて、くさがずっとなびいていた。']));
+addW(ALLP, ALLS, V(120, 'kazanari', 0, 3, ['ひゅうう……と、風が鳴る。'], ['ひゅううって、かぜがないていた。']));
+addW(ALLP, NOWIN, V(2, 'asagiri', 0, 3, ['きりで、まわりがまっしろ。しずか。'], ['きりで、まわりがまっしろだった。']));
+addW(ALLP, NOWIN, V(45, 'kirehare', 0, 5, ['きりが、すうっとはれてきた。'], ['きりが、すうっとはれて、けしきがでてきた。']));
+const WX_EV = {'くもり': ['kumorizora', 'kumoma'], 'かぜ': ['kyoufuu', 'kazanari'], 'きりのちはれ': ['asagiri', 'kirehare']};
+const CLOUDY_SKIP = ['nyudo', 'kumokage', 'komorebi', 'hikoukigumo', 'higasa', 'saiun', 'kitsuneame', 'hibari'];
+const overcastK = () => day && day.weather === 'くもり' ? 1 - ss(140, 180, quiet) : 0; // 夜には、雲がきれる
+const windK = () => day && day.weather === 'かぜ' ? 1 : 0;
+const fogK = () => day && day.weather === 'きりのちはれ' ? 1 - ss(25, 55, quiet) : 0;
+for (const e of ALL_EV) if (e.id === 'yuyake') e.dyn = d => d.weather === 'くもり' ? [['雲が、うっすらピンクにそまった。'], ['くものむこうで、そらがうっすらピンクになった。']] : null;
+function drawFog(night) {
+  const k = fogK(); if (k <= .01) return;
+  const c = ramp([[0, '#eef0f2'], [100, '#f2e2d8'], [160, '#8a8aa0']], ph);
+  g.fillStyle = c; g.globalAlpha = .7 * k; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 6; i++) { const x = ((hh(i + 300) * W + now * (6 + i * 2) * S * (i % 2 ? 1 : -1)) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * .2;
+    g.globalAlpha = .22 * k; ell(x, H * (.3 + .1 * i), W * .35, 34 * S, c); }
+  g.globalAlpha = 1;
+}
+
+// ---- ねこの、その日のくせ ----
+addW(ALLP, ALLS, V(66, 'kezukuroi', .35, 4, ['ねこが、ていねいに顔をあらっている。', 'ねこが、毛づくろいをはじめた。'], ['ねこが、ていねいにかおをあらっていた。', 'ねこが、ぺろぺろけづくろいしていた。']));
+addW(ALLP, ALLS, V(130, 'shippo', .4, 3, ['ねこのしっぽが、ぱたん、ぱたん。', 'ねてるのに、しっぽだけ、うごいている。'], ['ねこのしっぽが、ぱたん、ぱたんってうごいていた。', 'ねてるのに、しっぽだけうごいていた。']));
+addW(ALLP, ALLS, V(100, 'mimi', .4, 3, ['ねこの耳が、ぴくっ。何か聞こえたのかな。'], ['ねこのみみが、ぴくってうごいた。なにかきこえたのかな。']));
+addW(ALLP, ALLS, V(170, 'meaatta', .3, 5, ['ねこと、目があった。……また、ねた。'], ['ねこと、めがあった。でも、すぐまたねた。']));
+const CAT_EV = ['koneko', 'negoto', 'kezukuroi', 'shippo', 'mimi', 'meaatta'];
+const catKuse = () => { const w = (id, a, b) => amb(id) ? ss(0, 1, since(id)) * (1 - ss(a, b, since(id))) : 0;
+  return {groom: w('kezukuroi', 11, 12), thump: amb('shippo') && since('shippo') < 45 ? Math.max(0, Math.sin(now * 2.2)) ** 6 : 0,
+    ear: amb('mimi') && since('mimi') < 60 && (now % 4.7) < .22 ? 1 : 0}; };
+const purr = () => { if (Math.random() < .6) for (let i = 0; i < 5; i++) sfx.tone(62, 56, .2, .035, i * .24, 'triangle'); }; // ゴロゴロ
+
+// ---- 一年に一度 ----
+addW(ALLP, ['fuyu'], V(30, 'risshun', 0, 4, ['こよみの上では、きょうから、はる。'], ['こよみのうえでは、きょうから、はるなんだって。']));
+addW(ALLP, ['haru'], V(30, 'hinamatsuri', 0, 4, ['きょうは、ひなまつり。'], ['きょうは、ひなまつりだった。']));
+addW(ALLP, ['haru'], V(150, 'shunbun', 0, 4, ['きょうは、ひるとよるが、おなじながさ。'], ['きょうは、しゅんぶん。ひるとよるが、おなじながさなんだって。']));
+addW(ALLP, ['natsu'], V(150, 'geshi', 0, 4, ['きょうは、一年でいちばん、ひるがながい日。'], ['きょうは、げし。いちねんでいちばん、ひるがながいひだった。']));
+addW(ALLP, ['aki'], V(150, 'shubun', 0, 4, ['きょうは、ひるとよるが、おなじながさ。'], ['きょうは、しゅうぶん。ひるとよるが、おなじながさなんだって。']));
+addW(ALLP, ['aki'], V(196, 'jugoya', 0, 8, ['きょうは、十五夜。まんまるの、おつきさま。'], ['きょうは、じゅうごや。まんまるのおつきさまを、ずっとみていた。']));
+addW(ALLP, ALLS, V(20, 'kinenbi', 0, 7, ['ここにきて、ちょうど一年。'], ['ここにくるようになって、ちょうどいちねん。'],
+  {dyn: d => d.kinen ? [[`ここにきて、ちょうど${d.kinen}年。`], [`ここにくるようになって、ちょうど${d.kinen}ねん。きょうも、なにもしなかった。`]] : null}));
+KOYOMI.push([204, 204, 'risshun'], [303, 303, 'hinamatsuri'], [320, 321, 'shunbun'], [621, 622, 'geshi'], [922, 923, 'shubun']);
+// ことし、はじめての（いまの季節であそんでいるときだけ）
+const FIRST_TXT = {
+  semi: [['ことしはじめての、セミの声。'], ['ことしはじめて、セミのこえをきいた。']],
+  higurashi: [['ことしはじめての、ヒグラシ。カナカナカナ……'], ['ことしはじめて、ヒグラシのこえをきいた。']],
+  hotaru: [['ことしはじめての、ホタル。'], ['ことしはじめて、ホタルをみた。']],
+  yuki: [['はつゆきだ。'], ['ことしはじめての、ゆきがふった。はつゆきだ。']],
+  tonbo: [['ことしはじめての、赤とんぼ。'], ['ことしはじめて、あかとんぼをみた。']],
+  sakura: [['ことしはじめての、さくら。'], ['ことしはじめて、さくらがさいているのをみた。']],
+  ume: [['梅が、さいている。ことしはじめての梅。'], ['ことしはじめて、うめのはなをみた。']],
+  tsubame: [['ツバメだ。ことしも、きてくれた。'], ['ことしはじめて、ツバメをみた。ことしも、きてくれた。']],
+  kinmokusei: [['ことしはじめての、きんもくせいのにおい。'], ['ことしはじめて、きんもくせいのにおいがした。']],
+  iki: [['あ、息が白い。ことしはじめて。'], ['ことしはじめて、はくいきがしろかった。']],
+  mushi: [['ことしはじめての、虫の声。'], ['ことしはじめて、あきのむしのこえをきいた。']],
+  hanabi: [['ことしはじめての、花火。'], ['ことしはじめて、はなびをみた。']]
+};
+const FKEY = 'nanimo_firsts', FIRSTDAY = 'nanimo_since';
+const seasonYear = d => { const [y, m] = String(d.date).split('-').map(Number); return m <= 2 ? y - 1 : y; };
+function firstCheck(d, id) {
+  if (!FIRST_TXT[id] || d.season !== REAL) return;
+  let f = {}; try { f = JSON.parse(localStorage.getItem(FKEY) || '{}') || {}; } catch (e) {}
+  const y = seasonYear(d); if (f[id] === y) return;
+  f[id] = y; try { localStorage.setItem(FKEY, JSON.stringify(f)); } catch (e) {}
+  d.firsts = [...(d.firsts || []), id];
+}
+const firstTexts = (d, e) => d.firsts && d.firsts.includes(e.id) && FIRST_TXT[e.id] ? FIRST_TXT[e.id] : null;
+
 RAIN_SKIP.push('saiun', 'higasa', 'kitsuneame', 'kamihikouki', 'kusa');
 ALL_EV.push(...WEV);
 for (const p of Object.values(PLACES)) for (const s in p.ev) p.ev[s].sort((a, b) => a.t - b.t);
@@ -102,8 +172,15 @@ function worldPlan(plan, weather, pl, se, date = new Date()) {
   if (se === REAL) { const md = (date.getMonth() + 1) * 100 + date.getDate();
     for (const [a, b, id] of KOYOMI) if (md >= a && md <= b && inList(id) && !plan.includes(id)) plan.push(id); }
   if (weather === 'あめのちはれ') { if (plan.includes('niji') && Math.random() < .25) plan.push('niji2'); if (inList('tsuchi') && Math.random() < .7) plan.push('tsuchi'); }
-  if (!plan.includes('neko')) plan = plan.filter(id => id !== 'koneko' && id !== 'negoto');
-  return {plan, moon: age};
+  if (WX_EV[weather]) plan.push(...WX_EV[weather].filter(inList));
+  if (weather === 'くもり') { plan = plan.filter(id => !CLOUDY_SKIP.includes(id)); if (inList('tenshi') && !plan.includes('tenshi') && Math.random() < .5) plan.push('tenshi'); }
+  if (weather === 'かぜ' && inList('kaze') && !plan.includes('kaze')) plan.push('kaze');
+  if (!plan.includes('neko')) plan = plan.filter(id => !CAT_EV.includes(id));
+  const m = date.getMonth() + 1, dd = date.getDate();
+  if (se === REAL && se === 'aki' && moonName(age) === 'mangetsu' && (m === 9 && dd >= 7 || m === 10 && dd <= 8)) plan.push('jugoya');
+  let kinen = 0; try { const f = localStorage.getItem(FIRSTDAY); if (!f) localStorage.setItem(FIRSTDAY, `${date.getFullYear()}-${m}-${dd}`);
+    else { const [fy, fm, fd] = f.split('-').map(Number); if (fm === m && fd === dd && date.getFullYear() > fy) { kinen = date.getFullYear() - fy; plan.push('kinenbi'); } } } catch (e) {}
+  return {plan, moon: age, kinen};
 }
 
 // ---- 音 ----
@@ -128,6 +205,8 @@ const kitsuneAme = () => amb('kitsuneame') ? ss(0, 4, since('kitsuneame')) * (1 
 // ---- 空 ----
 function drawWorldSky(dt, live, night, sun, moon) {
   const t = id => since(id); sun0 = sun;
+  const oc = overcastK(); if (oc > .01) { const gr = g.createLinearGradient(0, 0, 0, H * .7); // くもり空：うすい雲のまく
+    gr.addColorStop(0, `rgba(176,180,190,${.75 * oc * (1 - night * .5)})`); gr.addColorStop(1, `rgba(196,198,204,${.45 * oc * (1 - night * .5)})`); g.fillStyle = gr; g.fillRect(0, 0, W, H * .7); }
   if (amb('tenshi') && ph < 150) { const a = ss(0, 5, t('tenshi')) * (1 - ss(45, 60, t('tenshi'))) * (1 - night); // 天使のはしご
     if (a > 0) { const sx = W * .58, sy = H * .13;
       for (let i = -2; i <= 2; i++) { const an = Math.PI / 2 + i * .13 + Math.sin(now * .2 + i) * .01, d = H;
@@ -215,5 +294,6 @@ function drawWorldFront(dt, live, night) {
     ell(x, cy - 6 * S, 10 * S, 6.4 * S + Math.sin(now * 2.2) * .4 * S, fur); circ(x - 8 * S, cy - 8 * S, 5.4 * S, fur);
     g.fillStyle = fur; g.beginPath(); g.moveTo(x - 12 * S, cy - 10 * S); g.lineTo(x - 11 * S, cy - 16 * S); g.lineTo(x - 8 * S, cy - 12 * S); g.lineTo(x - 5 * S, cy - 16 * S); g.lineTo(x - 4 * S, cy - 10 * S); g.fill();
     g.strokeStyle = '#2a2020'; g.lineWidth = .9 * S; g.beginPath(); g.arc(x - 10 * S, cy - 8 * S, 1.3 * S, .2, Math.PI - .2); g.stroke(); }
+  if (amb('meaatta') && since('meaatta') < 3 && !wd.done.has('meaatta') && cat.st === 'sleep') { wd.done.add('meaatta'); cat.stir = 2.2; } // ねこと、目があう
   if (amb('kushami') && since('kushami') < 3 && !wd.done.has('kushamiCat')) { wd.done.add('kushamiCat'); cat.stir = 2.4; } // ねこが、びくっ
 }

@@ -165,6 +165,8 @@ function drawFrontLife(dt, live, night) {
   if (amb('kaze') && live && now > gustNext) { gustNext = now + rnd(16, 30); gust = 1; for (const f of fall) f.vx += rnd(30, 70) * S; for (const f of fluff) f.vx += rnd(30, 60) * S; }
   if (!amb('kaze') && mode !== 'play') gust = 0;
   gust = Math.max(0, gust - dt * .3);
+  if (windK() && live) { gust = Math.max(gust, .32 + .18 * Math.sin(now * .6)); // 風のつよい日
+    if (now > gustNext) { gustNext = now + rnd(5, 11); gust = 1; for (const f of fall) f.vx += rnd(30, 70) * S; for (const f of fluff) f.vx += rnd(30, 60) * S; } }
   if (gust > .05) { g.lineCap = 'round'; g.lineWidth = 1.2 * S;
     for (let i = 0; i < 7; i++) { const x = ((now * 420 * S + hh(i) * W * 2) % (W * 1.6)) - W * .3, y = H * (.25 + hh(i + 9) * .55), l = (60 + hh(i + 3) * 80) * S;
       g.strokeStyle = `rgba(255,255,255,${.22 * gust * (1 - night * .6)})`; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * .5, y - 6 * S, x + l, y + Math.sin(i) * 4 * S); g.stroke(); } }

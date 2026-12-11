@@ -50,7 +50,7 @@ function resetScene() {
   resetMore();
 }
 function stirScene() { // さわったとき：みんな、ちょっとだけ反応する
-  if (cat.st === 'sleep') cat.stir = 2.2;
+  if (cat.st === 'sleep') { cat.stir = 2.2; purr(); }
   if (bird.st === 'perch') { bird.stir = 1; sfx.chirp(); }
   if (bfly.st === 'come') bfly.stir = 1.5;
   if (crab.st === 'here') crab.stir = 1.6;
@@ -182,12 +182,13 @@ function drawCat(dt, live) {
   if (cat.st === 'away' || cat.st === 'gone') return;
   const C = COATS[day && day.coat] || COATS.chatora, cy = L.ground(cat.x), fur = r3(C.fur), dark = ramp([[0, C.dark[0]], [230, C.dark[1]]], ph);
   if (cat.st === 'sleep') {
+    const ku = catKuse();
     const lift = Math.sin(Math.min(1, cat.stir / 2.2) * Math.PI) * 7 * S, pose = (day && day.pose) || 'maru', yawn = yawnNow();
     let hx, hy;
     if (pose === 'kobako') { // こうばこずわり
       const br = Math.sin(now * 1.6) * .6 * S;
       ell(cat.x, cy - 11 * S, 17 * S, 11 * S + br, fur); catMarks(C, cat.x, cy - 11 * S, 17 * S, 11 * S + br);
-      g.strokeStyle = dark; g.lineWidth = 4 * S; g.beginPath(); g.moveTo(cat.x + 14 * S, cy - 3 * S); g.quadraticCurveTo(cat.x, cy + 2 * S, cat.x - 12 * S, cy - 2 * S); g.stroke();
+      g.strokeStyle = dark; g.lineWidth = 4 * S; g.beginPath(); g.moveTo(cat.x + 14 * S, cy - 3 * S); g.quadraticCurveTo(cat.x, cy + 2 * S, cat.x - 12 * S, cy - 2 * S - ku.thump * 7 * S); g.stroke();
       hx = cat.x - 13 * S; hy = cy - 21 * S - lift * .6;
     } else if (pose === 'hesoten') { // へそてん：おなかをだして
       ell(cat.x, cy - 8 * S, 21 * S, 9 * S, fur); catMarks(C, cat.x, cy - 8 * S, 21 * S, 9 * S);
@@ -195,22 +196,25 @@ function drawCat(dt, live) {
       g.strokeStyle = fur; g.lineWidth = 4 * S; const kick = Math.sin(now * .7) * 1.5 * S;
       line(cat.x - 8 * S, cy - 14 * S, cat.x - 12 * S, cy - 24 * S + kick); line(cat.x - 1 * S, cy - 15 * S, cat.x - 2 * S, cy - 25 * S);
       line(cat.x + 10 * S, cy - 13 * S, cat.x + 13 * S, cy - 22 * S - kick); line(cat.x + 16 * S, cy - 11 * S, cat.x + 21 * S, cy - 19 * S);
-      g.strokeStyle = dark; line(cat.x + 20 * S, cy - 6 * S, cat.x + 36 * S, cy - 4 * S + Math.sin(now * .5) * 2 * S);
+      g.strokeStyle = dark; line(cat.x + 20 * S, cy - 6 * S, cat.x + 36 * S, cy - 4 * S + Math.sin(now * .5) * 2 * S - ku.thump * 8 * S);
       hx = cat.x - 23 * S; hy = cy - 9 * S - lift * .5;
     } else {
       const long = season === 'natsu' ? 1.35 : 1; // 夏は、ながーくなる
       const brx = 20 * S * long, bry = 10 * S * (season === 'natsu' ? .8 : 1) + Math.sin(now * 1.6) * .8 * S;
       ell(cat.x, cy - 9 * S, brx, bry, fur); catMarks(C, cat.x, cy - 9 * S, brx, bry);
       g.strokeStyle = dark; g.lineWidth = 4 * S; g.beginPath(); g.moveTo(cat.x + 18 * S * long, cy - 6 * S);
-      g.quadraticCurveTo(cat.x + 30 * S * long, cy - lift * 1.5, cat.x + 10 * S * long, cy - 2 * S); g.stroke();
+      g.quadraticCurveTo(cat.x + 30 * S * long, cy - lift * 1.5 - ku.thump * 16 * S, cat.x + 10 * S * long, cy - 2 * S - ku.thump * 6 * S); g.stroke();
       hx = cat.x - 14 * S * long; hy = cy - 10 * S - lift;
     }
+    hy -= ku.groom * 4 * S;
     circ(hx, hy, 8 * S, fur); if (C.patch) { g.save(); g.beginPath(); g.arc(hx, hy, 8 * S, 0, 7); g.clip(); circ(hx + 4 * S, hy - 5 * S, 5 * S, r2(C.patch2)); g.restore(); }
     g.fillStyle = fur; g.beginPath(); g.moveTo(hx - 6 * S, hy - 4 * S); g.lineTo(hx - 4 * S, hy - 12 * S); g.lineTo(hx, hy - 6 * S); g.fill();
-    g.beginPath(); g.moveTo(hx + 2 * S, hy - 6 * S); g.lineTo(hx + 6 * S, hy - 12 * S); g.lineTo(hx + 7 * S, hy - 3 * S); g.fill();
+    g.beginPath(); g.moveTo(hx + 2 * S, hy - 6 * S); g.lineTo(hx + 6 * S + ku.ear * 3 * S, hy - 12 * S + ku.ear * 3 * S); g.lineTo(hx + 7 * S, hy - 3 * S); g.fill();
     g.strokeStyle = C === COATS.kuro ? '#8a8090' : '#2a2020';
     if (lift > 2 * S && !yawn) circ(hx - 3 * S, hy, 1.6 * S, '#2a2020');
     else { g.lineWidth = 1.2 * S; g.beginPath(); g.arc(hx - 3 * S, hy, 2 * S, .2, Math.PI - .2); g.stroke(); }
+    if (ku.groom > .1) { const pw = Math.abs(Math.sin(now * 5)) * 5 * S * ku.groom; ell(hx - 3 * S, hy + 8 * S - pw, 3 * S, 4.4 * S, fur); // ぺろぺろ
+      if (pw > 3 * S) circ(hx - 3 * S, hy + 4 * S, 1.2 * S, '#e07a80'); }
     if (yawn) { ell(hx - 2 * S, hy + 4 * S, 2.6 * S, 3.4 * S * yawn, '#6a2a30'); ell(hx - 2 * S, hy + 5 * S, 1.4 * S, 1.6 * S * yawn, '#e07a80'); } // ふあぁ
   } else if (cat.st === 'stretch') { // ぐーっと、のび
     const k = Math.sin(Math.min(1, cat.t / 2.6) * Math.PI), x = cat.x;
@@ -382,7 +386,7 @@ function drawSky(dt, live, night) {
   sky.addColorStop(1, ramp([[0, P.sky[1]], [60, '#f4e4c4'], [110, '#f7a46a'], [150, '#e06f5e'], [190, '#5b4573'], [260, '#1a1d45']], ph));
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
   const rain = rainNow();
-  if (day && day.weather !== 'はれ') { g.fillStyle = `rgba(160,166,182,${(day.weather === 'ゆき' ? .35 : day.weather === 'あめのちはれ' ? .1 + rain * .4 : .18) * (1 - night)})`; g.fillRect(0, 0, W, H); }
+  if (day && day.weather !== 'はれ' && day.weather !== 'かぜ') { g.fillStyle = `rgba(160,166,182,${(day.weather === 'ゆき' ? .35 : day.weather === 'あめのちはれ' ? .1 + rain * .4 : day.weather === 'くもり' ? .32 * overcastK() : .18) * (1 - night)})`; g.fillRect(0, 0, W, H); }
   if (night > 0) {
     const boost = (has('fuyuboshi') ? 1 + ss(350, 380, ph) * .5 : 1) * (has('yami') ? 1.5 : 1);
     for (const s of stars) { const a = Math.min(1, boost * night * (.4 + .6 * Math.abs(Math.sin(now / s.tw + s.k * 9))) * ss(s.k * 80 + 170, s.k * 80 + 230, ph));
@@ -400,7 +404,7 @@ function drawSky(dt, live, night) {
   const sunT = clamp(ph / 175, 0, 1), sun = {x: W * lerp(L.sun[0], L.sun[1], sunT), y: lerp(H * .18, L.sun[2], sunT ** 1.6), c: ramp([[0, '#fff6d8'], [90, '#ffd48a'], [150, '#ff8a55']], ph), on: sunT < 1};
   if (sun.on) { const sr = 36 * S, halo = g.createRadialGradient(sun.x, sun.y, sr * .5, sun.x, sun.y, sr * 4);
     halo.addColorStop(0, sun.c.replace('rgb', 'rgba').replace(')', ',.5)')); halo.addColorStop(1, 'rgba(255,200,150,0)');
-    g.globalAlpha = 1 - rain * .85; g.fillStyle = halo; g.fillRect(sun.x - sr * 4, sun.y - sr * 4, sr * 8, sr * 8); circ(sun.x, sun.y, sr, sun.c); g.globalAlpha = 1; }
+    g.globalAlpha = 1 - Math.max(rain, overcastK() * .8) * .85; g.fillStyle = halo; g.fillRect(sun.x - sr * 4, sun.y - sr * 4, sr * 8, sr * 8); circ(sun.x, sun.y, sr, sun.c); g.globalAlpha = 1; }
   const mA = day && day.moon != null ? day.moon : null, mT = mA != null ? moonRiseT(mA) : 180, lit = mA != null ? moonLit(mA) : 1;
   const mt = ss(mT, mT + 100, ph), moon = {t: mt, x: W * lerp(L.moon[0], L.moon[1], mt), y: lerp(L.moon[2], H * .16, mt)};
   if (mt > 0) { const big = season === 'aki' ? 1.25 : 1, hazy = season === 'haru' ? 2 : 1, mr = 26 * S * big;
@@ -430,9 +434,10 @@ function drawSky(dt, live, night) {
     for (const u of uroko) ell((u.x * W + now * 4 * S) % (W * 1.1) - W * .05, H * u.y, u.rx * S, u.ry * S, cc, u.rot);
     g.globalAlpha = 1; }
   const gray = ramp([[0, '#a2a8b0'], [100, '#aaa2a4'], [160, '#5a5870'], [230, '#1c2040']], ph);
-  for (const c of clouds) { c.x += c.v * dt * (1 + rain); if (c.x > 1.25) { c.x = -.25; c.y = rnd(.06, .4); }
-    const x = c.x * W, y = c.y * H, r = 34 * S * c.s * (1 + rain * .35);
-    for (const [col, a] of [[cc, (.85 - night * .45) * (1 - rain)], [gray, .92 * rain]]) if (a > .01) { g.globalAlpha = a;
+  const cloudy = Math.max(rain, overcastK() * .75);
+  for (const c of clouds) { c.x += c.v * dt * (1 + rain + windK() * 2.5); if (c.x > 1.25) { c.x = -.25; c.y = rnd(.06, .4); }
+    const x = c.x * W, y = c.y * H, r = 34 * S * c.s * (1 + cloudy * .35);
+    for (const [col, a] of [[cc, (.85 - night * .45) * (1 - cloudy)], [gray, .92 * cloudy]]) if (a > .01) { g.globalAlpha = a;
       ell(x, y, r * 2.2, r * .8, col); circ(x - r * .8, y - r * .3, r * .9, col); circ(x + r * .4, y - r * .5, r * 1.1, col); }
     g.globalAlpha = 1; }
   drawRareSky(dt, night);
@@ -687,6 +692,7 @@ function draw(dt) {
   drawFrontLife(dt, live, night);
   drawFalling(dt, live, night);
   drawRain(dt, night);
+  drawFog(night);
   const vg = g.createRadialGradient(W / 2, H * .6, Math.min(W, H) * .3, W / 2, H * .6, Math.max(W, H) * .8);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(5,6,20,${.12 + night * .35})`);
   g.fillStyle = vg; g.fillRect(0, 0, W, H);
