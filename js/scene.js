@@ -45,6 +45,8 @@ const cat = {st: 'away', x: 0, v: 0, stir: 0}, bird = {st: 'away', t: 0, stir: 0
 const crab = {st: 'away', x: 0, stir: 0}, frog = {st: 'away', hop: 0, next: 0}, snail = {stir: 0}, rabbit = {st: 'away', x: 0, t: 0, stir: 0}, tanu = {peek: 1, stir: 0};
 let flyGlow = 0, tonboStir = 0, puffAt = 0, seaGlow = 0, furinStir = 0, akariGlow = 0;
 function resetScene() {
+  // 画面が描き直される前に次の場所へ移っても、前の庭の石などを参照しない。
+  dog.x = null; dog.task = null; dog.mode = "home"; dog.cool = {}; dog.sitUntil = 0;
   cat.st = bird.st = bfly.st = crab.st = frog.st = rabbit.st = 'away'; tanu.peek = 1; akariGlow = 0; flyGlow = 0; seaGlow = 0;
   fluff = []; crows = []; geese = []; gulls = []; shoot = []; fall = []; puffs = []; bursts = []; tonbo = []; flies = [];
   resetMore();
@@ -96,7 +98,8 @@ const treeKind = () => place === 'engawa' ? {haru: 'ume', natsu: 'leaf', aki: 'k
 
 // ---- 木 ----
 function bareTree(x, y, len, a, d, w) { // 冬の、葉のない枝
-  const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+  const bend = Math.sin(a*13+d*4)*.105;
+  const x2 = x + Math.cos(a+bend) * len, y2 = y + Math.sin(a+bend) * len;
   g.lineWidth = w; line(x, y, x2, y2);
   if (d > 0) { bareTree(x2, y2, len * .74, a - .42 - d * .02, d - 1, w * .68); bareTree(x2, y2, len * .7, a + .38 + d * .03, d - 1, w * .68); }
 }
@@ -105,6 +108,7 @@ function drawTree(tx, ty, k, kind, night) {
   const bark = ramp([[0, '#6b4a33'], [160, '#3a2a2a'], [230, '#120f17']], ph);
   g.fillStyle = bark; g.beginPath(); g.moveTo(tx - 16 * s, ty); g.quadraticCurveTo(tx - 6 * s, ty - 90 * s, tx - 10 * s, ty - 190 * s);
   g.lineTo(tx + 12 * s, ty - 190 * s); g.quadraticCurveTo(tx + 8 * s, ty - 90 * s, tx + 20 * s, ty); g.fill();
+  landscape.bark(tx,ty,s);
   g.lineWidth = 9 * s; g.strokeStyle = bark; g.lineCap = 'round'; g.beginPath(); g.moveTo(tx, ty - 140 * s); g.quadraticCurveTo(tx - 60 * s, ty - 160 * s, tx - 110 * s, ty - 175 * s); g.stroke();
   if (kind === 'bare') {
     const snowC = ramp([[0, '#ffffff'], [100, '#f6e4e2'], [160, '#a2a6c8'], [230, '#5a6288']], ph);
@@ -117,8 +121,7 @@ function drawTree(tx, ty, k, kind, night) {
   const lf = kind === 'ume' ? UME.leaf : kind === 'kaki' ? ['#8a9a40', '#8a7a3a', '#3a3a2e', '#121418'] : P.leaf;
   const lf2 = kind === 'ume' ? UME.leaf2 : kind === 'kaki' ? ['#b4b04a', '#a89040', '#4a4634', '#1a1a1c'] : P.leaf2;
   const leaf = r4(lf), leaf2 = r4(lf2);
-  for (const [bx, by, r] of BLOBS) circ(tx + bx * s + sway, ty + by * s, r * s, leaf);
-  for (const [bx, by, r] of BLOBS) circ(tx + bx * s + sway - r * .22 * s, ty + by * s - r * .25 * s, r * .62 * s, leaf2);
+  landscape.crown(tx+sway, ty, s, leaf, leaf2, night);
   if (kind === 'kaki') for (const [x, y] of KAKI) { circ(tx + x * s + sway, ty + y * s, 7 * s, mix('#f0862a', '#2a1a20', night * .7)); circ(tx + x * s + sway - 2 * s, ty + y * s - 2 * s, 2 * s, rgba('#ffd090', .6 * (1 - night))); }
   if (place === 'oka' && season === 'haru' && has('yozakura')) { const glow = ss(350, 380, ph); // 夜桜：月あかりで白く
     if (glow > 0) { g.globalAlpha = glow * .35; for (const [bx, by, r] of BLOBS) circ(tx + bx * s + sway - r * .22 * s, ty + by * s - r * .25 * s, r * .62 * s, '#f4eaf4'); g.globalAlpha = 1; } }
@@ -406,6 +409,7 @@ function drawSky(dt, live, night) {
   if (ichiban > 0) { const x = W * .22, y = H * .2; circ(x, y, 7 * S, `rgba(255,240,200,${ichiban * .18})`); circ(x, y, 2.4 * S, `rgba(255,250,230,${ichiban})`); }
   // 太陽と月
   const sunT = clamp(ph / 175, 0, 1), sun = {x: W * lerp(L.sun[0], L.sun[1], sunT), y: lerp(H * .18, L.sun[2], sunT ** 1.6), c: ramp([[0, '#fff6d8'], [90, '#ffd48a'], [150, '#ff8a55']], ph), on: sunT < 1};
+  landscape.air(sun);
   if (sun.on) { const sr = 36 * S, halo = g.createRadialGradient(sun.x, sun.y, sr * .5, sun.x, sun.y, sr * 4);
     halo.addColorStop(0, sun.c.replace('rgb', 'rgba').replace(')', ',.5)')); halo.addColorStop(1, 'rgba(255,200,150,0)');
     g.globalAlpha = 1 - Math.max(rain, overcastK() * .8) * .85; g.fillStyle = halo; g.fillRect(sun.x - sr * 4, sun.y - sr * 4, sr * 8, sr * 8); circ(sun.x, sun.y, sr, sun.c); g.globalAlpha = 1; }
@@ -439,19 +443,14 @@ function drawSky(dt, live, night) {
     g.globalAlpha = 1; }
   const gray = ramp([[0, '#a2a8b0'], [100, '#aaa2a4'], [160, '#5a5870'], [230, '#1c2040']], ph);
   const cloudy = Math.max(rain, overcastK() * .75);
-  for (const c of clouds) { c.x += c.v * dt * (1 + rain + windK() * 2.5); if (c.x > 1.25) { c.x = -.25; c.y = rnd(.06, .4); }
+  for (const [index,c] of clouds.entries()) { c.x += c.v * dt * (1 + rain + windK() * 2.5); if (c.x > 1.25) { c.x = -.25; c.y = rnd(.06, .4); }
     const x = c.x * W, y = c.y * H, r = 34 * S * c.s * (1 + cloudy * .35);
-    for (const [col, a] of [[cc, (.85 - night * .45) * (1 - cloudy)], [gray, .92 * cloudy]]) if (a > .01) { g.globalAlpha = a;
-      ell(x, y, r * 2.2, r * .8, col); circ(x - r * .8, y - r * .3, r * .9, col); circ(x + r * .4, y - r * .5, r * 1.1, col); }
-    g.globalAlpha = 1; }
+    landscape.cloud(x,y,r,cc,gray,cloudy,night,index);
+  }
   drawRareSky(dt, night);
   drawWorldSky(dt, live, night, sun, moon);
   const ny = amb('nyudo') ? (mode === 'title' ? 1 : ss(0, 8, quiet)) : 0;
-  if (ny > 0) { g.globalAlpha = ny * (1 - night * .6); const bx = W * .14, by = place === 'umibe' ? L.hz : H * .6;
-    for (const [x, y, r] of NYUDO) circ(bx + x * S, by + y * S, r * S, '#d6e0ec');
-    for (const [x, y, r] of NYUDO) circ(bx + (x - r * .12) * S, by + (y - r * .14) * S, r * S * .86, '#ffffff');
-    g.globalAlpha = ny * night * .9; for (const [x, y, r] of NYUDO) circ(bx + x * S, by + y * S, r * S, cc);
-    g.globalAlpha = 1; }
+  if (ny > 0) landscape.summerCloud(W*.14,place === 'umibe' ? L.hz : H*.6,ny,night,cc);
   drawSkyLife(dt, live, night);
   return {sun, moon};
 }
@@ -504,6 +503,8 @@ function drawFoothills() {
   g.globalAlpha = .48;
   g.fillStyle = pc('far1');
   g.fill(foothills.peaks);
+  g.clip(foothills.peaks);
+  landscape.ridges(ss(100,200,ph));
   g.restore();
 }
 
@@ -513,6 +514,10 @@ function drawOka(dt, live, night) {
   for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, H * .6 - Math.sin(x / W * 5 + 1) * 34 * S - Math.sin(x / W * 13) * 12 * S);
   g.lineTo(W, H); g.fill();
   g.save();
+  g.clip();
+  landscape.ridges(ss(100,200,ph));
+  g.restore();
+  g.save();
   g.globalAlpha = .52;
   g.fillStyle = season === 'fuyu' ? ramp([[0, '#809fb3'], [120, '#af8b95'], [230, '#222944']], ph) : pc('far2');
   g.fill(foothills.pines);
@@ -520,6 +525,9 @@ function drawOka(dt, live, night) {
   g.fillStyle = pc('far2'); g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, H * .67 - Math.sin(x / W * 3.2 + 2) * 26 * S);
   g.lineTo(W, H); g.fill();
+  g.save();g.clip();g.globalAlpha=.45*landscape.light();
+  landscape.wash(g,.32*W,H*.67,.6*W,H*.14,'#ffefc8');
+  g.restore();
   drawFar(dt, live, night);
   drawFlyers(dt, live);
   drawTanuki(dt, night); // 丘のうしろから
@@ -527,6 +535,11 @@ function drawOka(dt, live, night) {
   g.fillStyle = hg; g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, hill(x));
   g.lineTo(W, H); g.fill();
+  landscape.ground(night);
+  g.save();
+  g.globalAlpha = landscape.light();
+  landscape.wash(g,L.tx + (80+ph*.7)*S,L.ty+20*S,(season==='fuyu'?130:199)*S,35*S,'#18304951');
+  g.restore();
   const shadow = g.createRadialGradient(0, 0, 0, 0, 0, 1);
   shadow.addColorStop(0, 'rgba(25,47,74,.21)');
   shadow.addColorStop(1, 'rgba(25,47,74,0)');
@@ -541,6 +554,7 @@ function drawOka(dt, live, night) {
 // ---- 場所：えんがわ ----
 function drawEngawa(dt, live, night) {
   const {x0, fy, gy, ey} = L;
+  drawFoothills();
   g.fillStyle = pc('far1'); g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, H * .55 - Math.sin(x / W * 5 + 1) * 30 * S - Math.sin(x / W * 13) * 10 * S);
   g.lineTo(W, H); g.fill();
@@ -551,12 +565,17 @@ function drawEngawa(dt, live, night) {
   g.fillStyle = pc('hedge'); g.beginPath(); g.moveTo(0, gy + 4 * S);
   for (let x = 0; x <= W + 6; x += 6) g.lineTo(x, top(x));
   g.lineTo(W, gy + 4 * S); g.fill();
-  for (let x = 13 * S; x < W; x += 26 * S) circ(x, top(x) + 9 * S, 7 * S, pc('hedge2'));
+  const hedgeLight = pc('hedge2');
+  for (let x = 0; x < x0; x += 5*S) {
+    const d = hh(Math.floor(x/S));
+    ell(x,top(x)+(2+d*13)*S,(3+d*4)*S,4*S,hedgeLight,d*3);
+  }
   if (season === 'fuyu') { g.strokeStyle = ramp([[0, '#ffffff'], [160, '#9a9ec0'], [230, '#4a5278']], ph); g.lineWidth = 5 * S; g.beginPath();
     for (let x = 0; x <= W + 6; x += 6) g.lineTo(x, top(x) + 1 * S); g.stroke(); }
   // 庭
   const gg = g.createLinearGradient(0, gy, 0, H); gg.addColorStop(0, pc('hillT')); gg.addColorStop(1, pc('hillB'));
   g.fillStyle = gg; g.fillRect(0, gy, W, H - gy);
+  landscape.ground(night);
   const sway = drawTree(L.tx, L.ty, L.k, treeKind(), night);
   const lx = x0 - 175 * S, lb = gy + 46 * S; // 石灯籠
   if (lx > L.tx + 60 * S) { const st = ramp([[0, '#9c988e'], [160, '#55546a'], [230, '#1e1e2a']], ph), sd = ramp([[0, '#7a766e'], [230, '#14141e']], ph);
@@ -587,6 +606,7 @@ function drawEngawa(dt, live, night) {
   g.fillStyle = r4(['#f2ead8', '#e8d2bc', '#8a8698', '#2a2a3e']); g.fillRect(sx0, ey, W - sx0, fy - ey);
   if (akariGlow > .01) { g.fillStyle = `rgba(255,214,140,${.85 * akariGlow})`; g.fillRect(sx0, ey, W - sx0, fy - ey); } // へやのあかり
   const koshi = fy - 60 * S, pw = 136 * S; // 腰板の高さ・障子一枚の幅
+  landscape.shoji(sx0,ey,koshi);
   g.strokeStyle = woodD; g.lineWidth = 1.5 * S;
   for (let x = sx0; x < W; x += 34 * S) line(x, ey, x, koshi);
   for (let y = ey + 44 * S; y < koshi; y += 44 * S) line(sx0, y, W, y);
@@ -633,6 +653,7 @@ function drawUmibe(dt, live, night, sun, moon) {
   const hz = L.hz;
   const sg = g.createLinearGradient(0, hz, 0, H * .75); sg.addColorStop(0, pc('seaH')); sg.addColorStop(1, pc('seaN'));
   g.fillStyle = sg; g.fillRect(0, hz, W, H - hz);
+  landscape.reflection(sun,moon,night);
   for (const s of shimmer) { const x = ((s.x * W + now * s.v * S) % W + W) % W, y = hz + s.y * H * .14;
     g.fillStyle = `rgba(255,255,255,${s.a * (1 - night * .75)})`; g.fillRect(x, y, s.w * S * (.4 + s.y), 1.2 * S); }
   if (sun.on && sun.y < hz + 30 * S) { const a = .55 * (1 - ss(160, 178, ph)); // 夕日の道
@@ -655,13 +676,14 @@ function drawUmibe(dt, live, night, sun, moon) {
   // くい
   g.fillStyle = ramp([[0, '#6a5240'], [230, '#14101a']], ph); g.fillRect(L.perch[0] - 4 * S, L.perch[1], 8 * S, H * .07);
   // 波打ちぎわと砂浜
-  const sw = Math.sin(now * .9), surge = surgeNow(), shoreY = x => L.shore(x) + sw * 6 * S + surge * 20 * S;
+  const sw = Math.sin(now * .9), surge = surgeNow(), shoreY = x => L.shore(x) + (sw*6 + surge*20 + 2.7*Math.sin(x*.031+now) + 1.4*Math.sin(x*.076-now*.75))*S;
   const sd = g.createLinearGradient(0, H * .7, 0, H); sd.addColorStop(0, pc('sand')); sd.addColorStop(1, pc('sandB'));
   g.fillStyle = sd; g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, shoreY(x));
   g.lineTo(W, H); g.fill();
   g.strokeStyle = `rgba(70,60,60,${.12 * (1 - night * .5)})`; g.lineWidth = 14 * S; g.beginPath();
   for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, shoreY(x) + 8 * S); g.stroke();
+  landscape.ground(night);
   seaGlow = lerp(seaGlow, amb('yakouchu') ? night : 0, Math.min(1, dt * .4));
   const foam = (off, a, w) => { g.lineWidth = w; g.beginPath(); for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, shoreY(x) - off); g.stroke(); };
   if (seaGlow > .02) { g.strokeStyle = `rgba(80,220,255,${.35 * seaGlow})`; foam(0, 0, 8 * S); g.strokeStyle = `rgba(120,240,255,${.25 * seaGlow})`; foam(10 * S * (1 + sw), 0, 5 * S); }

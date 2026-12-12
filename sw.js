@@ -9,7 +9,7 @@ const VERSION = self.APP_VERSION;
 const APP = `nanimo-app-${VERSION}`, FONTS = 'nanimo-fonts';
 const SHELL = [
   './', './index.html', './title.css', './js/postcard.js', './manifest.webmanifest',
-  './js/version.js', './js/data.js', './js/scene.js', './js/extra.js', './js/mori.js', './js/life.js', './js/animals.js', './js/animals2.js', './js/gift.js', './js/world.js', './js/inu.js', './js/main.js',
+  './js/version.js', './js/data.js', './js/scene.js', './js/extra.js', './js/mori.js', './js/life.js', './js/animals.js', './js/animals2.js', './js/gift.js', './js/world.js', './js/inu.js', './js/landscape.js', './js/main.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'
 ];
 

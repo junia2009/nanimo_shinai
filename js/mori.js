@@ -5,35 +5,49 @@ const deer = {st: 'away', x: 0, stir: 0, up: 0}, risu = {st: 'away', t: 0, stir:
 // 小川の流れ（t: 0 が奥、1 がてまえ）
 const brook = t => ({x: W * (.5 - .42 * t) + Math.sin(t * 5.5) * W * .06, y: L.back + 2 * S + t * (H - L.back + 20 * S), w: (5 + 105 * t * t) * S});
 
-function conifer(x, base, h, col, snow) { // 針葉樹：三段のとんがり
-  const w = h * .3, yk = k => base - h + h * k / 3.4;
-  g.fillStyle = col; g.beginPath(); g.moveTo(x, base - h);
-  for (let k = 1; k <= 3; k++) { g.lineTo(x + w * k / 3, yk(k)); if (k < 3) g.lineTo(x + w * k / 3 * .45, yk(k)); }
-  g.lineTo(x + w * .1, base + 6 * S); g.lineTo(x - w * .1, base + 6 * S);
-  for (let k = 3; k >= 1; k--) { g.lineTo(x - w * k / 3, yk(k)); if (k > 1) g.lineTo(x - w * (k - 1) / 3 * .45, yk(k - 1)); }
-  g.fill();
-  if (snow) { g.fillStyle = snow; for (let k = 1; k <= 3; k++) { const top = k === 1 ? base - h : yk(k - 1) - h * .04, wk = w * k / 3;
-    g.beginPath(); g.moveTo(x, top); g.lineTo(x + wk * .7, yk(k) - h * .05); g.lineTo(x - wk * .7, yk(k) - h * .05); g.fill(); } }
+function conifer(x, base, h, col, snow) { // 枝ごとに雪の厚さを変える
+  const seed = Math.floor(h/S);
+  g.fillStyle=col;
+  g.fillRect(x-2*S,base-h,4*S,h);
+  for(let j=0;j<8;j++){
+    const t=(j+1)/9, y=base-h+h*t, w=h*(.055+.2*t);
+    const b=Math.max(base-h,y-h*.23);
+    g.fillStyle=col;g.beginPath();g.moveTo(x,b);
+    for(let k=-4;k<=4;k++){
+      const f=k/4;
+      g.lineTo(x+w*f,y-h*(.035*(1-Math.abs(f))+.025*hh(seed+j*9+k)));
+    }
+    g.closePath();g.fill();
+    if(snow) {
+      g.fillStyle=snow;g.beginPath();g.moveTo(x,b);
+      for(let k=-4;k<=4;k++)g.lineTo(x+w*k*.21,y-h*(.04+.045*hh(k+seed+7*j)));
+      g.closePath();g.fill();
+    }
+  }
 }
 
 function drawMori(dt, live, night) {
   const back = L.back, fuyu = season === 'fuyu', tr = L.trunk, by = L.branchY;
   const snowC = fuyu ? ramp([[0, '#ffffff'], [100, '#f6e4e2'], [160, '#a2a6c8'], [230, '#5a6288']], ph) : null;
+  drawFoothills();
   // 奥の針葉樹
   for (const layer of [0, 1]) { const step = (layer ? 52 : 36) * S, col = r4(layer ? MORI.conif2 : MORI.conif);
     g.fillStyle = col; g.fillRect(0, back - (layer ? 30 : 50) * S, W, 60 * S);
     for (let i = -1; i < W / step + 1; i++) conifer(i * step + hh(i * 3 + layer * 99) * step * .6, back - (layer ? 6 : 26) * S,
       (layer ? 200 : 160) * S * (.7 + hh(i * 7 + layer * 55) * .6), col, snowC); }
+  g.save();
+  g.globalAlpha=.62*landscape.light();
+  landscape.wash(g,W*.38,back-45*S,W*.88,244*S,'#ffefcf');
+  g.restore();
   drawFlyers(dt, live);
   // まんなかの木々
   const bark = r4(MORI.bark), step = 120 * S;
   for (let i = -1; i < W / step + 1; i++) { const x = (i + .5) * step + (hh(i + 11) - .5) * step * .5, top = back - (110 + hh(i + 31) * 50) * S;
     g.fillStyle = bark; g.fillRect(x - 5 * S, top, 10 * S, back - top + 8 * S);
     if (fuyu) { g.strokeStyle = bark; g.lineCap = 'round'; bareTree(x, top + 10 * S, 44 * S, -Math.PI / 2 - .2 + hh(i) * .4, 4, 5 * S); continue; }
-    const cols = MORI.crown[season], c1 = r4(cols[Math.floor(hh(i + 7) * cols.length)]), c2 = r4(cols[1]);
+    const cols = MORI.crown[season], slot = Math.floor(hh(i + 7) * cols.length), c1 = r4(cols[slot]), c2 = r4(cols[1]);
     const sw = Math.sin(now * .5 + i) * 1.5 * S;
-    for (const [ox, oy, r] of [[-38, 8, 40], [36, 4, 42], [0, -26, 50], [-14, 22, 34], [20, 26, 36]]) circ(x + ox * S + sw, top + oy * S, r * S, c1);
-    for (const [ox, oy, r] of [[-30, -4, 22], [18, -32, 26], [38, -4, 18]]) circ(x + ox * S + sw, top + oy * S, r * S, c2);
+    landscape.crown(x+sw,top+112*S,(.43+hh(i+53)*.11)*S,c1,c2,night,slot);
   }
   // 地面
   const fl = fuyu ? [P.hillT, P.hillB] : MORI.floor[season], fg = g.createLinearGradient(0, back, 0, H);
@@ -41,6 +55,7 @@ function drawMori(dt, live, night) {
   g.fillStyle = fg; g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, back + Math.sin(x / W * 7) * 3 * S);
   g.lineTo(W, H); g.fill();
+  landscape.ground(night);
   if (!fuyu) { g.strokeStyle = r4(MORI.floor[season][1]); g.lineWidth = 1.5 * S; // 下草
     for (let i = 0; i < 46; i++) { const x = hh(i + 70) * W, y = back + 16 * S + hh(i + 90) ** .7 * (H - back - 20 * S), k = .5 + (y - back) / (H - back), sw = Math.sin(now * 1.1 + i) * 2 * S * (1 + gust * 2) + gust * 5 * S;
       for (let j = -2; j <= 2; j++) line(x + j * 3 * S * k, y, x + j * 6 * S * k + sw, y - (12 - Math.abs(j) * 3) * S * k); } }
@@ -54,6 +69,13 @@ function drawMori(dt, live, night) {
   for (let i = 0; i <= 24; i++) { const b = brook(i / 24); g.lineTo(b.x - b.w, b.y); }
   for (let i = 24; i >= 0; i--) { const b = brook(i / 24); g.lineTo(b.x + b.w, b.y); }
   g.fill();
+  g.save();g.clip();
+  g.globalAlpha=.75-night*.5;
+  for(let i=0;i<84;i++){
+    const t=hh(i+20),b=brook(t);
+    ell(b.x + (hh(i+76)-.5)*b.w*2,b.y,(4+25*t)*S,(.4+t)*S,i%2?'#fcf6d43b':'#143e633a');
+  }
+  g.restore();
   const bankC = ramp([[0, '#8a8476'], [160, '#4a4858'], [230, '#16161e']], ph);
   for (let i = 0; i < 16; i++) { const t = .08 + i / 16 * .9, b = brook(t), s = hh(i + 3) > .5 ? 1 : -1;
     ell(b.x + s * b.w * (1.02 + hh(i) * .1), b.y, (3 + t * 12) * S, (1.5 + t * 5) * S, bankC); }
@@ -74,6 +96,7 @@ function drawMori(dt, live, night) {
   const gt = L.ground(tr);
   g.fillStyle = bark; g.beginPath(); g.moveTo(tr - 30 * S, -10); g.lineTo(tr + 30 * S, -10); g.lineTo(tr + 34 * S, gt - 10 * S);
   g.quadraticCurveTo(tr + 40 * S, gt + 4 * S, tr + 58 * S, gt + 8 * S); g.lineTo(tr - 56 * S, gt + 8 * S); g.quadraticCurveTo(tr - 38 * S, gt + 2 * S, tr - 32 * S, gt - 12 * S); g.fill();
+  landscape.bark(tr,gt,S,72*S,gt+10*S);
   g.beginPath(); g.moveTo(tr - 20 * S, by - 9 * S); g.quadraticCurveTo(tr - 90 * S, by - 6 * S, tr - 184 * S, by - 17 * S); g.lineTo(tr - 182 * S, by - 11 * S);
   g.quadraticCurveTo(tr - 90 * S, by + 5 * S, tr - 20 * S, by + 15 * S); g.fill();
   g.strokeStyle = ramp([[0, '#3e2e22'], [230, '#06060a']], ph); g.lineWidth = 1.6 * S;
@@ -81,8 +104,9 @@ function drawMori(dt, live, night) {
   if (fuyu) { g.strokeStyle = snowC; g.lineWidth = 4 * S; g.beginPath(); g.moveTo(tr - 26 * S, by - 10 * S); g.quadraticCurveTo(tr - 90 * S, by - 8 * S, tr - 182 * S, by - 18 * S); g.stroke(); }
   else { for (const [ox, oy, r] of [[-20, 12, 6], [12, 30, 7], [-8, 58, 5]]) ell(tr + ox * S, gt - oy * S, r * S, r * 1.6 * S, ramp([[0, '#6a9a48'], [230, '#0c1612']], ph)); // こけ
     const c1 = r4(MORI.crown[season][0]), c2 = r4(MORI.crown[season][1]), sw = Math.sin(now * .6) * 2 * S;
-    for (const [ox, oy, r] of [[-90, 0, 70], [-10, -20, 90], [70, 10, 70], [-160, -30, 60], [-204, by / S - 30, 22], [-182, by / S - 40, 18]]) circ(tr + ox * S + sw, oy * S, r * S, c1);
-    for (const [ox, oy, r] of [[-110, -10, 34], [-30, -30, 44], [50, -6, 30], [-200, by / S - 36, 11]]) circ(tr + ox * S + sw, oy * S, r * S, c2); }
+    landscape.crown(tr-40*S+sw,180*S,1.1*S,c1,c2,night);
+    landscape.crown(tr-192*S+sw,by+4*S,.16*S,c1,c2,night);
+  }
   // 切り株（すわっているところ）
   const sx = L.px + 6 * S, st = L.py, sg = L.ground(sx), wood = ramp([[0, '#8a6444'], [160, '#4a3a3a'], [230, '#16121a']], ph);
   g.fillStyle = wood; g.fillRect(sx - 28 * S, st, 56 * S, sg - st + 4 * S);
