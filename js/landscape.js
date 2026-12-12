@@ -118,7 +118,10 @@ const landscape = (() => {
     }
     g.save();g.translate(x,y);g.scale(s,s);
     g.drawImage(tile,-200,-360,400,270);
-    g.globalAlpha=.70-.62*night;g.drawImage(texture,-200,-360,400,270);
+    // 細かい葉は太い枝より少し早く動く。
+    const flutter = breeze.at(x,.13) - breeze.at(x,.34);
+    g.globalAlpha=.70-.62*night;
+    g.drawImage(texture,-200+flutter*3,-360+flutter,400,270);
     g.restore();
   }
   function summerCloud(x,y,alpha,night,col) {
@@ -229,7 +232,7 @@ const landscape = (() => {
         for(let i=0;i<20;i++)oval(c,u+hh(j*31+i)*87,v+hh(j*43+i)*76,4+hh(i)*11,5,i);
       }
     });
-    g.drawImage(foliage,x-110*S+Math.sin(now*.6)*5*S,bottom-355*S,440*S,380*S);g.restore();
+    g.drawImage(foliage,x-110*S+breeze.at(L.tx,.34)*11*S,bottom-355*S,440*S,380*S);g.restore();
   }
   return {air,ridges,cloud,summerCloud,bark,crown,ground,reflection,shoji,light,wash};
 })();

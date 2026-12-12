@@ -3,7 +3,7 @@
 const deer = {st: 'away', x: 0, stir: 0, up: 0}, risu = {st: 'away', t: 0, stir: 0}, kit = {next: 0, at: -9};
 
 // 小川の流れ（t: 0 が奥、1 がてまえ）
-const brook = t => ({x: W * (.5 - .42 * t) + Math.sin(t * 5.5) * W * .06, y: L.back + 2 * S + t * (H - L.back + 20 * S), w: (5 + 105 * t * t) * S});
+const brook = t => ({x: W * (.5 - .42 * t) + Math.sin(t * 5.5) * W * .06, y: L.back + 2 * S + t * (H - L.back + 20 * S), w: (6 + 18 * t + 114 * t * t) * S});
 
 function conifer(x, base, h, col, snow) { // 枝ごとに雪の厚さを変える
   const seed = Math.floor(h/S);
@@ -46,7 +46,7 @@ function drawMori(dt, live, night) {
     g.fillStyle = bark; g.fillRect(x - 5 * S, top, 10 * S, back - top + 8 * S);
     if (fuyu) { g.strokeStyle = bark; g.lineCap = 'round'; bareTree(x, top + 10 * S, 44 * S, -Math.PI / 2 - .2 + hh(i) * .4, 4, 5 * S); continue; }
     const cols = MORI.crown[season], slot = Math.floor(hh(i + 7) * cols.length), c1 = r4(cols[slot]), c2 = r4(cols[1]);
-    const sw = Math.sin(now * .5 + i) * 1.5 * S;
+    const sw = breeze.at(x,.27) * 3.4 * S;
     landscape.crown(x+sw,top+112*S,(.43+hh(i+53)*.11)*S,c1,c2,night,slot);
   }
   // 地面
@@ -57,7 +57,7 @@ function drawMori(dt, live, night) {
   g.lineTo(W, H); g.fill();
   landscape.ground(night);
   if (!fuyu) { g.strokeStyle = r4(MORI.floor[season][1]); g.lineWidth = 1.5 * S; // 下草
-    for (let i = 0; i < 46; i++) { const x = hh(i + 70) * W, y = back + 16 * S + hh(i + 90) ** .7 * (H - back - 20 * S), k = .5 + (y - back) / (H - back), sw = Math.sin(now * 1.1 + i) * 2 * S * (1 + gust * 2) + gust * 5 * S;
+    for (let i = 0; i < 46; i++) { const x = hh(i + 70) * W, y = back + 16 * S + hh(i + 90) ** .7 * (H - back - 20 * S), k = .5 + (y - back) / (H - back), sw = breeze.at(x,.08) * 5 * S;
       for (let j = -2; j <= 2; j++) line(x + j * 3 * S * k, y, x + j * 6 * S * k + sw, y - (12 - Math.abs(j) * 3) * S * k); } }
   // 雪の上の、ちいさな足あと
   if (amb('ashiato')) { g.fillStyle = `rgba(110,120,160,${.35 * ss(0, 4, since('ashiato'))})`;
@@ -70,6 +70,7 @@ function drawMori(dt, live, night) {
   for (let i = 24; i >= 0; i--) { const b = brook(i / 24); g.lineTo(b.x + b.w, b.y); }
   g.fill();
   g.save();g.clip();
+  breeze.reflect(true, night);
   g.globalAlpha=.75-night*.5;
   for(let i=0;i<84;i++){
     const t=hh(i+20),b=brook(t);
@@ -88,7 +89,7 @@ function drawMori(dt, live, night) {
   // 木もれ日
   if (amb('komorebi')) { const a = (1 - ss(70, 120, ph)) * (1 - rainNow()) * (mode === 'title' ? 1 : ss(5, 10, quiet));
     if (a > 0) { g.fillStyle = `rgba(255,250,214,${.1 * a})`;
-      for (let i = 0; i < 5; i++) { const x = W * (.06 + i * .2) + Math.sin(now * .25 + i) * 10 * S, w = (14 + hh(i) * 16) * S, bot = H * .95, dx = (bot - 0) * .35;
+      for (let i = 0; i < 5; i++) { const x = W * (.06 + i * .2) + breeze.at(W*(.06+i*.2),.3) * 9 * S, w = (14 + hh(i) * 16) * S, bot = H * .95, dx = (bot - 0) * .35;
         g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w, 0); g.lineTo(x + dx + w * 3, bot); g.lineTo(x + dx, bot); g.fill(); }
       for (let i = 0; i < 16; i++) { const x = hh(i) * W, y = back + 14 * S + hh(i + 20) * (H - back - 24 * S), f = .6 + .4 * Math.sin(now * 1.3 + i * 2);
         ell(x, y, (10 + hh(i + 4) * 10) * S, (3 + hh(i + 4) * 3) * S, `rgba(255,245,190,${.22 * a * f})`); } } }
@@ -103,7 +104,7 @@ function drawMori(dt, live, night) {
   for (let i = 0; i < 6; i++) { const x = tr - 20 * S + i * 8 * S; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y < gt; y += 30 * S) g.lineTo(x + Math.sin(y / (40 * S) + i) * 2 * S, y); g.stroke(); }
   if (fuyu) { g.strokeStyle = snowC; g.lineWidth = 4 * S; g.beginPath(); g.moveTo(tr - 26 * S, by - 10 * S); g.quadraticCurveTo(tr - 90 * S, by - 8 * S, tr - 182 * S, by - 18 * S); g.stroke(); }
   else { for (const [ox, oy, r] of [[-20, 12, 6], [12, 30, 7], [-8, 58, 5]]) ell(tr + ox * S, gt - oy * S, r * S, r * 1.6 * S, ramp([[0, '#6a9a48'], [230, '#0c1612']], ph)); // こけ
-    const c1 = r4(MORI.crown[season][0]), c2 = r4(MORI.crown[season][1]), sw = Math.sin(now * .6) * 2 * S;
+    const c1 = r4(MORI.crown[season][0]), c2 = r4(MORI.crown[season][1]), sw = breeze.at(tr,.32) * 4 * S;
     landscape.crown(tr-40*S+sw,180*S,1.1*S,c1,c2,night);
     landscape.crown(tr-192*S+sw,by+4*S,.16*S,c1,c2,night);
   }
