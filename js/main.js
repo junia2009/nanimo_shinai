@@ -27,7 +27,7 @@ const amb = id => mode === 'title' ? TITLE_AMB[place][season].includes(id) : has
 const KEY = 'nanimo_diary', PREF = 'nanimo_pref';
 let book = {days: []};
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.days)) book = s; } catch (e) {}
-try { const p = JSON.parse(localStorage.getItem(PREF) || 'null'); if (p && PLACES[p.place]) place = p.place; } catch (e) {}
+try { const p = JSON.parse(localStorage.getItem(PREF) || 'null'); if (p && PLACES[p.place]) place = p.place; if (p?.sound === false) $('snd').checked = false; } catch (e) {}
 const store = () => {
   for (let i = 0; i < 3; i++) { try { localStorage.setItem(KEY, JSON.stringify(book)); return; }
     catch (e) { const old = book.days.find(d => d.img && d !== day); if (!old) return; old.img = ''; } } // 容量が足りなければ古い絵から手放す
@@ -131,7 +131,9 @@ function snap() { // いちばん心にのこった場面を、絵日記の絵�
 let pageIdx = 0;
 function openDiary(ending) {
   if (day && mode === 'play') { day.quiet = quiet; store(); }
+  if (mode === 'play' && day?.lines.length && !day.img) snap();
   const fromPlay = mode === 'play';
+  $('menuBtn').hidden = true; $('say').classList.remove('on');
   mode = 'diary'; $('menuBtn').classList.remove('on'); $('title').hidden = true;
   const days = book.days.filter(d => d.lines.length || d.done);
   $('pages').innerHTML = days.length ? days.map(d => `<article class="page">
@@ -141,6 +143,8 @@ function openDiary(ending) {
     : '<div class="empty">まだ、何も書かれていません。<br>何もしない一日を、過ごしてみてください。</div>';
   for (const c of document.querySelectorAll('canvas.gift')) { const x = c.getContext('2d'); x.scale(2, 2); drawGift(x, c.dataset.g, 24, 24, 2.6); }
   $('nav').hidden = days.length < 2;
+  $('saveBtn').hidden = !days.length;
+  $('saveStatus').textContent = '';
   $('backBtn').hidden = !fromPlay || !day || day.done;
   $('newDayBtn').hidden = !ending;
   $('diary').hidden = false;
@@ -162,30 +166,34 @@ $('next').addEventListener('click', () => turn(1));
 function play(fresh) {
   $('title').hidden = true; $('diary').hidden = true;
   if (!day || day.done || fresh) enterDay(fresh);
+  $('menuBtn').hidden = false;
   mode = 'play'; anchor = null; playStart = now; openDone = false;
   lastInput = performance.now() / 1000;
   if (quiet < 3) say('何もしなくて、いいよ。', 5);
 }
-function titleScene() { day = null; setSeason($('season').value || REAL); makeClouds(5); resetScene(); }
+function titleScene() { day = null; ph = 0; setSeason($('season').value || REAL); makeClouds(5); resetScene(); }
 function toTitle() {
   if (day && mode === 'play') { day.quiet = quiet; store(); }
   mode = 'title'; $('diary').hidden = true; $('title').hidden = false; $('say').classList.remove('on');
   titleScene();
-  $('diaryBtn').hidden = !book.days.some(d => d.lines.length || d.done);
   refreshTitle();
 }
 function refreshTitle() { // つづきがあれば「つづきから」と「あたらしくはじめる」
   const r = resumable(); $('contBtn').hidden = !r;
   $('startBtn').textContent = r ? '新しくはじめる' : 'はじめる'; $('startBtn').className = 'btn ' + (r ? 'sub' : 'go');
+  $('title').classList.toggle('resume', !!r);
   if (r) $('contBtn').innerHTML = `続きから<small>${esc(PLACES[dPlace(r)].name)}・${esc(SEASONS[dSeason(r)].name)}</small>`;
 }
-$('season').innerHTML = `<option value="">今の季節（${SEASONS[REAL].name}）</option>` +
+$('season').innerHTML = `<option value="">暦の${SEASONS[REAL].name}</option>` +
   Object.entries(SEASONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
 $('place').innerHTML = Object.entries(PLACES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
 $('place').value = place;
 $('season').addEventListener('change', titleScene);
 $('place').addEventListener('change', e => { place = e.target.value; titleScene();
-  try { localStorage.setItem(PREF, JSON.stringify({place})); } catch (err) {} });
+  savePrefs(); });
+function savePrefs() {
+  try { localStorage.setItem(PREF, JSON.stringify({place: $('place').value, sound: $('snd').checked})); } catch (err) {}
+}
 $('startBtn').addEventListener('click', () => { sfx.init($('snd').checked); play(true); });
 $('contBtn').addEventListener('click', () => { sfx.init($('snd').checked); play(false); });
 $('diaryBtn').addEventListener('click', () => openDiary(false));
@@ -193,7 +201,7 @@ $('menuBtn').addEventListener('click', () => openDiary(false));
 $('backBtn').addEventListener('click', () => play(false));
 $('newDayBtn').addEventListener('click', () => { day = null; play(true); });
 $('homeBtn').addEventListener('click', toTitle);
-$('snd').addEventListener('change', e => sfx.set(e.target.checked));
+$('snd').addEventListener('change', e => { sfx.set(e.target.checked); savePrefs(); });
 
 // ---- 音 ----
 const sfx = {
@@ -319,7 +327,6 @@ function frame(ms) {
 addEventListener('pagehide', () => { if (day) { day.quiet = quiet; store(); } });
 $('ver').textContent = self.APP_VERSION || '';
 refreshTitle();
-$('diaryBtn').hidden = !book.days.some(d => d.lines.length || d.done);
 setSeason(REAL); resize(); makeClouds(5);
 requestAnimationFrame(frame);
 

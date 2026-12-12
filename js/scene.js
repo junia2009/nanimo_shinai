@@ -476,10 +476,47 @@ function drawFlyers(dt, live) {
 }
 
 // ---- 場所：おか ----
+// 丘の向こう。稜線と木立の形は画面の大きさが変わるまで使い回す。
+let foothills;
+function drawFoothills() {
+  if (!foothills || foothills.w !== W || foothills.h !== H) {
+    const peaks = new Path2D(), pines = new Path2D();
+    peaks.moveTo(0, H);
+    for (let x = 0; x < W + 3; x += 3) {
+      const u = x / W;
+      const rise = 55 * Math.sin(8 * u + .5) + 21 * Math.sin(22 * u) + 8 * Math.sin(41 * u + 1);
+      peaks.lineTo(x, H * .53 - S * (rise + 3 * Math.sin(u * 127) + Math.sin(u * 442)));
+    }
+    peaks.lineTo(W, H);
+    for (let i = 0; i < 180; i++) {
+      const u = i / 179, x = u * W, y = ridge2(x) + S;
+      const height = S * (10 + 26 * Math.sin(14 * u + .6) ** 4 + 10 * Math.sin(i * 33));
+      for (let j = 0; j < 3; j++) {
+        const base = y - height * .23 * j, r = height * (.24 - j * .04);
+        pines.moveTo(x - r, base);
+        pines.lineTo(x, base - height * .54);
+        pines.lineTo(x + r, base);
+      }
+    }
+    foothills = {w: W, h: H, peaks, pines};
+  }
+  g.save();
+  g.globalAlpha = .48;
+  g.fillStyle = pc('far1');
+  g.fill(foothills.peaks);
+  g.restore();
+}
+
 function drawOka(dt, live, night) {
+  drawFoothills();
   g.fillStyle = pc('far1'); g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, H * .6 - Math.sin(x / W * 5 + 1) * 34 * S - Math.sin(x / W * 13) * 12 * S);
   g.lineTo(W, H); g.fill();
+  g.save();
+  g.globalAlpha = .52;
+  g.fillStyle = season === 'fuyu' ? ramp([[0, '#809fb3'], [120, '#af8b95'], [230, '#222944']], ph) : pc('far2');
+  g.fill(foothills.pines);
+  g.restore();
   g.fillStyle = pc('far2'); g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, H * .67 - Math.sin(x / W * 3.2 + 2) * 26 * S);
   g.lineTo(W, H); g.fill();
@@ -490,6 +527,14 @@ function drawOka(dt, live, night) {
   g.fillStyle = hg; g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, hill(x));
   g.lineTo(W, H); g.fill();
+  const shadow = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  shadow.addColorStop(0, 'rgba(25,47,74,.21)');
+  shadow.addColorStop(1, 'rgba(25,47,74,0)');
+  g.save();
+  g.translate(L.tx + 45 * S, L.ty + 5 * S);
+  g.scale(130 * S, 15 * S);
+  g.fillStyle = shadow; g.fillRect(-1, -1, 2, 2);
+  g.restore();
   return drawTree(L.tx, L.ty, 1, treeKind(), night);
 }
 

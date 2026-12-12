@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>なにもしない</title>
-<meta name="claude:search" content="なにもしなくていい、やさしい放置型のブラウザゲーム。操作しないでいると、丘の上の木の下や、縁側、海辺、森の小川のそばで午後から夜へと時間が流れ、季節ごとに桜の花びら、風鈴とカエル、赤とんぼと落ち葉、雪とすずめ、カニやウミネコ、たぬきやうさぎ、しかやりすやふくろうなどがやってくる。雨の日には、雨があがると虹がでる。さわっても罰はなく、世界が少し待ってくれるだけ。一日の出来事は、手描き風の絵と文章の絵日記として自動で残る。">
+<meta name="description" content="なにもしなくていい、やさしい放置型のブラウザゲーム。操作しないでいると、丘の上の木の下や、縁側、海辺、森の小川のそばで午後から夜へと時間が流れ、季節ごとに桜の花びら、風鈴とカエル、赤とんぼと落ち葉、雪とすずめ、カニやウミネコ、たぬきやうさぎ、しかやりすやふくろうなどがやってくる。雨の日には、雨があがると虹がでる。さわっても罰はなく、世界が少し待ってくれるだけ。一日の出来事は、手描き風の絵と文章の絵日記として自動で残る。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
@@ -37,19 +37,11 @@ button:focus-visible,.chk:focus-within{outline:3px solid var(--accent);outline-o
 .card{background:var(--paper);border-radius:18px;padding:clamp(22px,4vw,40px);width:min(560px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 60px #0005;text-align:center;animation:rise .8s ease}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){.card{animation:none}}
-h1{font-size:clamp(38px,7vw,52px);line-height:1.05;margin:0 0 14px;font-weight:600;letter-spacing:.08em}
-p{margin:0 0 14px}
-.lead{color:var(--mute)}
 .btn{display:inline-block;min-height:48px;padding:10px 28px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:600 17px/1.4 "Klee One",sans-serif;cursor:pointer;margin:6px}
 .btn.sub{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .btn.go{background:var(--accent);color:#fff}
 .btn[hidden]{display:none}
 .btn small{display:block;font-size:11px;font-weight:400;line-height:1.2;opacity:.85}
-.ver{margin:10px 0 0;font-size:11px;letter-spacing:.1em;opacity:.45}
-.opts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin-top:6px}
-.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;color:var(--mute);border-radius:8px;padding:0 6px}
-.chk input{width:20px;height:20px;accent-color:var(--accent)}
-.chk select{font:16px "Klee One",sans-serif;min-height:40px;border-radius:8px;border:1px solid #d9cdb2;background:#fffdf6;color:var(--ink);padding:0 8px;cursor:pointer}
 /* 絵日記 */
 .book{width:min(620px,100%);padding:clamp(16px,3vw,28px)}
 .pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:16px}
@@ -68,32 +60,56 @@ p{margin:0 0 14px}
 .nav button:disabled{opacity:.35;cursor:default}
 .empty{padding:30px 10px;color:var(--mute)}
 </style>
+<link rel="stylesheet" href="title.css">
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div class="say" id="say"></div>
-<button class="menu" id="menuBtn">絵日記・メニュー</button>
+<div class="say" id="say" role="status"></div>
+<button class="menu" id="menuBtn" hidden>絵日記・メニュー</button>
 
-<div class="veil" id="title">
-  <div class="card">
+<main id="title">
+  <div class="intro">
+    <svg class="sprig" viewBox="0 0 100 40" aria-hidden="true">
+      <path d="M13 34Q43 31 72 10M39 27L28 14M56 19L54 9" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path fill="#477567" d="M34 21Q19 19 17 6Q33 6 34 21M56 17Q46 11 54 1Q63 7 56 17M66 14Q72 0 89 5Q83 16 66 14"/>
+      <path fill="#82a272" d="M44 25Q60 21 71 33Q53 38 44 25"/>
+      <circle fill="#dd8952" cx="79" cy="23" r="4"/>
+    </svg>
     <h1>なにもしない</h1>
-    <p class="lead">ここでは、何もしなくていい。<br>手を止めていると、少しずつ、いろんなものがやってきます。<br>触ってしまっても、大丈夫。</p>
-    <button class="btn go" id="contBtn" hidden>続きから</button>
-    <button class="btn go" id="startBtn">はじめる</button>
-    <button class="btn sub" id="diaryBtn">絵日記</button>
-    <div class="opts">
-      <label class="chk">場所 <select id="place"></select></label>
-      <label class="chk">季節 <select id="season"></select></label>
-      <label class="chk"><input type="checkbox" id="snd" checked> 音を聞く</label>
+    <p>手を止めると、景色が動きだす。<br>触ってしまっても、大丈夫。</p>
+    <div class="actions">
+      <button class="btn go" id="contBtn" hidden>続きから</button>
+      <button class="btn go" id="startBtn">はじめる</button>
     </div>
-    <p class="ver" id="ver"></p>
   </div>
-</div>
+  <div class="dock">
+    <label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 10 5l8 14H2m12-8 3-4 6 12h-5M7 11l3 1 2-2"/></svg>
+      <select aria-label="場所" id="place"></select>
+    </label>
+    <label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18C-1 5 15 8 20 3q2 19-15 15Zm-2 3 12-10"/></svg>
+      <select aria-label="季節" id="season"></select>
+    </label>
+    <label class="audio">
+      <input type="checkbox" id="snd" checked aria-label="音を聞く">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg>
+      <span>音</span>
+    </label>
+    <button id="diaryBtn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+      絵日記
+    </button>
+  </div>
+  <small id="ver"></small>
+</main>
 
 <div class="veil" id="diary" hidden>
   <div class="card book">
     <div class="pages" id="pages"></div>
     <div class="nav" id="nav"><button id="prev" aria-label="前のページ">‹</button><button id="next" aria-label="次のページ">›</button></div>
+    <button class="btn sub" id="saveBtn" hidden>画像で保存</button>
+    <p id="saveStatus" role="status"></p>
     <button class="btn go" id="backBtn">戻る</button>
     <button class="btn go" id="newDayBtn" hidden>新しい一日</button>
     <button class="btn sub" id="homeBtn">タイトルへ</button>
@@ -112,5 +128,6 @@ p{margin:0 0 14px}
 <script src="js/world.js"></script>
 <script src="js/inu.js"></script>
 <script src="js/main.js"></script>
+<script src="js/postcard.js"></script>
 </body>
 </html>

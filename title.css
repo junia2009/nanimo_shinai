@@ -1,0 +1,81 @@
+:root{--ink:#203f44;--accent:#286359;--mute:#576761;--paper:#faf6ea}
+[hidden]{display:none!important}
+#title{position:fixed;inset:0;background:radial-gradient(ellipse 54% 65% at 16% 44%,#fffcf4ed,#fffbee83 54%,transparent 88%)}
+.intro{position:absolute;left:10%;top:45%;transform:translateY(-50%);text-align:center}
+.sprig{width:clamp(68px,8vw,106px);display:block;margin:0 auto 12px}
+h1{font:600 clamp(36px,5vw,78px)/1.3 "Klee One","Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.095em;margin:0 -.095em 0 0}
+.intro p{font-size:clamp(16px,1.42vw,21px);letter-spacing:.09em;line-height:2;margin:1em 0 1.65em}
+.actions{display:flex;align-items:center;justify-content:center;gap:10px}
+.actions .btn{margin:0;letter-spacing:.12em;font-size:17px;min-height:56px}
+.actions .go{min-width:208px;box-shadow:0 6px 16px #1d48462b}
+.actions .go::after{content:"";display:inline-block;width:8px;height:8px;border-right:1.6px solid;border-top:1.6px solid;transform:rotate(45deg);margin:0 0 2px 24px}
+.resume .actions .btn{min-width:0;padding:9px 18px;font-size:15px;letter-spacing:.04em}
+.resume .go::after{display:none}
+.actions .sub{background:#fffcf0dc;box-shadow:inset 0 0 0 1px #26464977}
+.dock{position:absolute;bottom:max(5vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;padding:8px 10px;background:#fffdf4f5;border:1px solid #fffef7;border-radius:40px;box-shadow:0 5px 24px #19363426}
+.dock>*{display:flex;align-items:center;justify-content:center;position:relative;gap:9px;padding:0 25px;height:48px;background:none;color:inherit;border:none;cursor:pointer;font:600 16px "Klee One",sans-serif;white-space:nowrap;border-radius:28px}
+.dock>*+*::before{content:"";position:absolute;left:0;height:22px;width:1px;background:#dadbcf}
+.dock svg{width:22px;stroke:#397365;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dock select{appearance:none;font:inherit;color:inherit;border:0;background:none;cursor:pointer;width:3em;text-align:center;padding:0;outline:none}
+#place{width:2.1em}
+.dock label:has(select)::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 0 0 2px}
+.audio input{position:absolute;opacity:0;cursor:pointer;width:100%;height:100%}
+#snd:checked+svg .mute,#snd:not(:checked)+svg .waves{display:none}
+#snd:not(:checked)~span{text-decoration:line-through}
+.dock label:focus-within{outline:2px solid var(--accent)}
+#ver{position:absolute;bottom:12px;right:18px;font:12px serif;opacity:.62}
+.menu{background:#173438aa}
+.say{text-shadow:0 1px 4px #132432,0 0 10px #132432,0 0 18px #132432}
+#saveStatus:empty{display:none}
+.book{touch-action:pan-y}
+.pages{touch-action:pan-x pan-y;align-items:flex-start}
+@media(hover:hover){
+  .dock>*:hover{background:#e6ede5}
+  .go:hover{background:#18493f}
+}
+@media(prefers-reduced-motion:no-preference){
+  button{transition:background .25s,transform .25s}
+  .actions button:hover{transform:translateY(-2px)}
+  .actions button:active{transform:scale(.97)}
+}
+@media(max-aspect-ratio:1/1),(max-width:710px) and (min-height:530px){
+  #title{background:linear-gradient(#fffdf4ec,#fffdf4a6 25%,transparent 49%)}
+  .intro{left:0;right:0;top:max(5vh,env(safe-area-inset-top));transform:none}
+  h1{font-size:clamp(32px,10vw,54px)}
+  .sprig{width:60px;margin-bottom:6px}
+  .intro p{font-size:15px;line-height:1.8;margin:.7em 0 1em}
+  .actions .btn{min-height:48px}
+  .resume .actions .btn{padding:7px 12px;font-size:14px}
+  #ver{display:none}
+}
+@media(max-width:650px){
+  .dock{width:calc(100% - 20px);max-width:420px;padding:4px;bottom:max(3.5vh,env(safe-area-inset-bottom))}
+  .dock>*{flex:1;gap:4px;padding:0;font-size:14px}
+  .dock svg{width:18px}
+  .dock label:nth-child(2){flex:1.22}
+  .dock .audio{flex:.67}
+  .dock select{font-size:16px}
+}
+@media(max-width:365px){.dock label:has(select) svg{display:none}}
+@media(max-height:650px){
+  .sprig{display:none}
+  .intro p{line-height:1.5;margin:10px 0 14px;font-size:14px}
+  .dock{bottom:max(9px,env(safe-area-inset-bottom));padding:2px 4px}
+  .dock>*{height:44px}
+  .actions .btn{min-height:44px}
+}
+@media(max-height:529px) and (orientation:landscape){
+  .intro{left:4%;top:40%}
+  h1{font-size:6vw}
+  .resume .actions .btn{padding:6px 10px;font-size:13px}
+  .dock>*{padding:0 12px}
+}
+/* 絵の上でも文字を読みやすく、選択欄は上下までタップできるように。 */
+.dock select{height:100%;text-align-last:center}
+.intro p,.intro h1{text-shadow:0 1px 5px #fffdf5aa}
+@media(max-aspect-ratio:1/1){
+  #title{background:linear-gradient(#fffdf4f2,#fffdf4ce 23%,transparent 47%)}
+}
+@media(min-aspect-ratio:1/1) and (max-width:900px) and (min-height:530px){
+  .intro{left:5%}
+}
