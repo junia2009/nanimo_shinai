@@ -63,12 +63,21 @@ function newDay() {
   book.days.push(day); if (book.days.length > 60) book.days.shift();
   store();
 }
-// きょうの、とちゅうの一日（つづきから、はじめられる）
-const resumable = () => { const l = book.days.at(-1); return l && !l.done && l.date === ymd(new Date()) && l.lines.length ? l : null; };
+// 最後の一日は、最初のできごとの前でも日付をまたいでも再開できる。
+function resumable() {
+  const last = book.days.at(-1);
+  return last && !last.done ? last : null;
+}
 function enterDay(fresh) {
   const r = resumable();
-  if (r && !fresh) { day = r; place = dPlace(r); $('place').value = place; }
-  else { if (r) r.done = true; newDay(); } // あたらしくはじめたら、とちゅうの日は、そこまでの絵日記になる
+  if (r && !fresh) {
+    day = r; place = dPlace(r); $('place').value = place;
+  } else {
+    // 始め直すとき、まだ何も起きていない日は空の絵日記にしない。
+    if (r && !r.lines.length && !r.img && !r.gift) book.days.pop();
+    else if (r) r.done = true;
+    newDay();
+  }
   setSeason(day.season);
   quiet = ph = day.quiet; snapAt = 0; endAt = 0;
   makeClouds(day.weather === 'はれ' ? 5 : 9);
@@ -130,7 +139,7 @@ function snap() { // いちばん心にのこった場面を、絵日記の絵�
 }
 let pageIdx = 0;
 function openDiary(ending) {
-  if (day && mode === 'play') { day.quiet = quiet; store(); }
+  saveProgress();
   if (mode === 'play' && day?.lines.length && !day.img) snap();
   const fromPlay = mode === 'play';
   $('menuBtn').hidden = true; $('say').classList.remove('on');
@@ -173,16 +182,22 @@ function play(fresh) {
 }
 function titleScene() { day = null; ph = 0; setSeason($('season').value || REAL); makeClouds(5); resetScene(); }
 function toTitle() {
-  if (day && mode === 'play') { day.quiet = quiet; store(); }
+  saveProgress();
   mode = 'title'; $('diary').hidden = true; $('title').hidden = false; $('say').classList.remove('on');
   titleScene();
   refreshTitle();
 }
-function refreshTitle() { // つづきがあれば「つづきから」と「あたらしくはじめる」
-  const r = resumable(); $('contBtn').hidden = !r;
-  $('startBtn').textContent = r ? '新しくはじめる' : 'はじめる'; $('startBtn').className = 'btn ' + (r ? 'sub' : 'go');
-  $('title').classList.toggle('resume', !!r);
-  if (r) $('contBtn').innerHTML = `続きから<small>${esc(PLACES[dPlace(r)].name)}・${esc(SEASONS[dSeason(r)].name)}</small>`;
+function refreshTitle() {
+  const r = resumable();
+  $('contBtn').disabled = !r;
+  $('contBtn').textContent = '続きから';
+  if (r) {
+    const detail = document.createElement('small');
+    detail.textContent = PLACES[dPlace(r)].name + '・' + SEASONS[dSeason(r)].name;
+    $('contBtn').append(detail);
+  }
+  $('startBtn').textContent = r ? '新しくはじめる' : 'はじめる';
+  $('startBtn').className = 'btn ' + (r ? 'sub' : 'go');
 }
 $('season').innerHTML = `<option value="">暦の${SEASONS[REAL].name}</option>` +
   Object.entries(SEASONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
@@ -324,7 +339,13 @@ function frame(ms) {
   draw(dt);
   requestAnimationFrame(frame);
 }
-addEventListener('pagehide', () => { if (day) { day.quiet = quiet; store(); } });
+function saveProgress() {
+  if (day && mode === 'play') { day.quiet = quiet; store(); }
+}
+addEventListener('pagehide', saveProgress);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveProgress();
+});
 $('ver').textContent = self.APP_VERSION || '';
 refreshTitle();
 setSeason(REAL); resize(); makeClouds(5);
