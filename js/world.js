@@ -121,8 +121,8 @@ addW(ALLP, ALLS, V(100, 'mimi', .4, 3, ['猫の耳が、ぴくっ。何か聞こ
 addW(ALLP, ALLS, V(170, 'meaatta', .3, 5, ['猫と、目が合った。……また、寝た。'], ['猫と、目が合った。でも、すぐまた寝た。']));
 const CAT_EV = ['koneko', 'negoto', 'kezukuroi', 'shippo', 'mimi', 'meaatta'];
 const catKuse = () => { const w = (id, a, b) => amb(id) ? ss(0, 1, since(id)) * (1 - ss(a, b, since(id))) : 0;
-  return {groom: w('kezukuroi', 11, 12), thump: amb('shippo') && since('shippo') < 45 ? Math.max(0, Math.sin(now * 2.2)) ** 6 : 0,
-    ear: amb('mimi') && since('mimi') < 60 && (now % 4.7) < .22 ? 1 : 0}; };
+  return {groom: w('kezukuroi', 11, 12), thump: amb('shippo') && since('shippo') < 45 ? Math.max(0, Math.cos(since('shippo') * 2.2)) ** 6 : 0,
+    ear: amb('mimi') && since('mimi') < 60 && (since('mimi') % 4.7) < .35 ? 1 : 0}; };
 const purr = () => { if (Math.random() < .6) for (let i = 0; i < 5; i++) sfx.tone(62, 56, .2, .035, i * .24, 'triangle'); }; // ゴロゴロ
 
 // ---- 一年に一度 ----

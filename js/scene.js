@@ -47,6 +47,8 @@ let flyGlow = 0, tonboStir = 0, puffAt = 0, seaGlow = 0, furinStir = 0, akariGlo
 function resetScene() {
   breeze.reset();
   // 画面が描き直される前に次の場所へ移っても、前の庭の石などを参照しない。
+  cat.stir = bird.stir = frog.hop = crab.stir = 0;
+  dog.gesture = null; dog.stir = 0; dog.face = -1;
   dog.x = null; dog.task = null; dog.mode = "home"; dog.cool = {}; dog.sitUntil = 0;
   cat.st = bird.st = bfly.st = crab.st = frog.st = rabbit.st = 'away'; tanu.peek = 1; akariGlow = 0; flyGlow = 0; seaGlow = 0;
   fluff = []; crows = []; geese = []; gulls = []; shoot = []; fall = []; puffs = []; bursts = []; tonbo = []; flies = [];
@@ -185,10 +187,15 @@ function drawCat(dt, live) {
   // ねこのおみやげ：となりの人がねむったら、のびをして、そっと帰っていく
   if (cat.st === 'sleep' && live && day && !day.done && !day.gift && quiet >= 318) {
     cat.st = 'stretch'; cat.t = 0; day.gift = pickGift(day.place, day.season); store();
-    say(`${COATS[day.coat] ? COATS[day.coat].name : '猫'}が、そっと帰っていった。`, 7);
   }
-  if (cat.st === 'stretch') { cat.t += dt; if (cat.t > 2.6) cat.st = 'leave'; }
-  if (cat.st === 'leave') { cat.x += 50 * S * dt; if (cat.x > W + 60 * S) cat.st = 'gone'; }
+  if (cat.st === 'stretch' && live) {
+    cat.t += dt;
+    if (cat.t > 2.6) {
+      cat.st = 'leave';
+      sayAction(`${COATS[day.coat]?.name || '猫'}が、そっと帰っていく。`);
+    }
+  }
+  if (cat.st === 'leave' && live) { cat.x += 50 * S * dt; if (cat.x > W + 60 * S) cat.st = 'gone'; }
   if (day && day.gift && (cat.st === 'stretch' || cat.st === 'leave' || cat.st === 'gone')) { // おいていったもの
     g.globalAlpha = 1 - ss(200, 300, ph) * .55; drawGift(g, day.gift, target - 4 * S, L.ground(target) - 5 * S, 1.7 * S); g.globalAlpha = 1; }
   cat.stir = Math.max(0, cat.stir - dt);
@@ -226,6 +233,10 @@ function drawCat(dt, live) {
     g.strokeStyle = C === COATS.kuro ? '#8a8090' : '#2a2020';
     if (lift > 2 * S && !yawn) circ(hx - 3 * S, hy, 1.6 * S, '#2a2020');
     else { g.lineWidth = 1.2 * S; g.beginPath(); g.arc(hx - 3 * S, hy, 2 * S, .2, Math.PI - .2); g.stroke(); }
+    if (amb('negoto') && since('negoto') < 3) {
+      g.strokeStyle = dark; g.lineWidth = .8*S;
+      for (const j of [-1,1]) line(hx-5*S,hy+3*S,hx-13*S,hy+(3+j*2+Math.sin(now*15))*S);
+    }
     if (ku.groom > .1) { const pw = Math.abs(Math.sin(now * 5)) * 5 * S * ku.groom; ell(hx - 3 * S, hy + 8 * S - pw, 3 * S, 4.4 * S, fur); // ぺろぺろ
       if (pw > 3 * S) circ(hx - 3 * S, hy + 4 * S, 1.2 * S, '#e07a80'); }
     if (yawn) { ell(hx - 2 * S, hy + 4 * S, 2.6 * S, 3.4 * S * yawn, '#6a2a30'); ell(hx - 2 * S, hy + 5 * S, 1.4 * S, 1.6 * S * yawn, '#e07a80'); } // ふあぁ
@@ -357,12 +368,16 @@ function drawCrab(dt, live) {
   if (crab.st === 'come') { crab.x += 40 * S * dt; walk = true; if (crab.x >= target) crab.st = 'here'; }
   crab.stir = Math.max(0, crab.stir - dt);
   let x = crab.x;
-  if (crab.st === 'here') { const w = Math.sin(now * .25); x = target + w * 30 * S - Math.sin(Math.min(1, crab.stir / 1.6) * Math.PI) * 30 * S; walk = Math.abs(Math.cos(now * .25)) > .5 || crab.stir > 0; }
+  if (crab.st === 'here') { const w = Math.sin(now * .25); crab.x = target + w * 30 * S; x = crab.x - Math.sin(Math.min(1, crab.stir / 1.6) * Math.PI) * 30 * S; walk = Math.abs(Math.cos(now * .25)) > .5 || crab.stir > 0; }
   const y = L.ground(x) + 10 * S, c = ramp([[0, '#d8553a'], [160, '#7a3a40'], [230, '#2a1a24']], ph), st = walk ? Math.sin(now * 20) * 1.5 * S : 0;
   g.strokeStyle = c; g.lineWidth = 1.4 * S;
   for (let i = -1; i <= 1; i++) { line(x - 6 * S, y - 3 * S + i * 2 * S, x - 12 * S, y + i * 3 * S + st * i); line(x + 6 * S, y - 3 * S + i * 2 * S, x + 12 * S, y + i * 3 * S - st * i); }
   ell(x, y - 5 * S, 8 * S, 5 * S, c);
-  circ(x - 9 * S, y - 10 * S, 3 * S, c); circ(x + 9 * S, y - 10 * S, 3 * S, c);
+  const lift = Math.sin(Math.PI*crab.stir/1.6)*8*S;
+  for (const side of [-1,1]) {
+    line(x+side*5*S,y-6*S,x+side*9*S,y-10*S-lift);
+    circ(x+side*9*S,y-10*S-lift,3*S,c);
+  }
   line(x - 2.5 * S, y - 9 * S, x - 2.5 * S, y - 13 * S); line(x + 2.5 * S, y - 9 * S, x + 2.5 * S, y - 13 * S);
   circ(x - 2.5 * S, y - 13.5 * S, 1.2 * S, '#1a1414'); circ(x + 2.5 * S, y - 13.5 * S, 1.2 * S, '#1a1414');
 }

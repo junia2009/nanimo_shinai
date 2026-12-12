@@ -41,7 +41,15 @@ const giftTag = d => d.gift && GIFTS[d.gift] ? `<canvas class="gift" width="96" 
 // その日の言いかた（同じ日なら、いつも同じ）
 const hashStr = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const vix = (d, e, n) => hashStr(`${d.seed || 0}|${d.date}|${e.id}`) % n;
-const textsOf = (d, e) => firstTexts(d, e) || (e.dyn && e.dyn(d)) || [e.says || [e.say], e.lines || [e.line]]; // 月のように、その日できまる言いかたもある
+function catArrival(d, e) {
+  if (e.id !== 'neko') return null;
+  const where = {oka:'隣', engawa:'座布団の上', mori:'切り株のそば', umibe:'砂の上'}[dPlace(d)];
+  const pose = {maru:'丸くなった', kobako:'前足をしまって座った', hesoten:'おなかを見せて寝転んだ'}[d.pose];
+  if (!pose) return null;
+  const text = `猫が、${where}で${pose}。`;
+  return [[text], [text]];
+}
+const textsOf = (d, e) => firstTexts(d, e) || catArrival(d,e) || (e.dyn && e.dyn(d)) || [e.says || [e.say], e.lines || [e.line]]; // 月のように、その日できまる言いかたもある
 const sayOf = (d, e) => { const a = textsOf(d, e)[0]; return a[vix(d, e, a.length)]; };
 const lineOf = (d, e) => { const a = textsOf(d, e)[1]; return a[vix(d, e, a.length)]; };
 // 絵日記には、その日いちばん心にのこったものを、6つまで
@@ -111,6 +119,11 @@ addEventListener('wheel', e => poke('wheel', e), {passive: true});
 addEventListener('resize', resize);
 
 function showMenu() { $('menuBtn').classList.add('on'); clearTimeout(menuTimer); menuTimer = setTimeout(() => $('menuBtn').classList.remove('on'), 4000); }
+let actionUntil = 0;
+function sayAction(text, sec = 3.6) {
+  actionUntil = now + Math.min(2.6, sec);
+  say(text, sec);
+}
 function say(text, sec = 7) { const el = $('say'); el.textContent = text; el.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => el.classList.remove('on'), sec * 1000); }
 
 // ---- 絵日記 ----
@@ -176,6 +189,7 @@ function play(fresh) {
   $('title').hidden = true; $('diary').hidden = true;
   if (!day || day.done || fresh) enterDay(fresh);
   $('menuBtn').hidden = false;
+  actionUntil = 0;
   mode = 'play'; anchor = null; playStart = now; openDone = false;
   lastInput = performance.now() / 1000;
   if (quiet < 3) say('何もしなくて、いいよ。', 5);
@@ -315,6 +329,34 @@ const sfx = {
   }
 };
 
+// 飛来や移動は実時間で進む。予定時刻と、画面に姿が見えた時刻を分ける。
+function visibleEvent(id) {
+  switch (id) {
+    case 'neko': case 'koneko': case 'mimi': case 'shippo': case 'negoto': case 'kezukuroi': case 'meaatta': return cat.st === 'sleep';
+    case 'kotori': case 'kamome': return bird.st === 'perch';
+    case 'kani': return crab.st !== 'away' && crab.x > 10*S;
+    case 'usagi': return rabbit.st !== 'away' && rabbit.x > 8*S && rabbit.x < W-8*S;
+    case 'kitsune': return fox.st === 'walk' && fox.x > 10*S && fox.x < W-10*S;
+    case 'inu': return since(id) > 13*(40+16*S)/(W+80) && since(id) < 13;
+    case 'tanuki': return tanu.peek < .35;
+    case 'akubi': return cat.st === 'sleep' && yawnNow() > .12;
+    case 'kaeru': return frog.st === 'here';
+    default: return true;
+  }
+}
+function recordEvent(e, action = false) {
+  if (seen(e.id)) return;
+  day.lines.push(e.id);
+  day.quiet = quiet;
+  firstCheck(day, e.id);
+  if (e.id === 'kotori' || e.id === 'kamome') sfx.chirpAt = 0;
+  const text = catText(day, e.id, sayOf(day, e));
+  if (action) sayAction(text);
+  else if (now >= actionUntil) say(text);
+  if (e.w >= day.w) { day.w = e.w; snapAt = quiet + (action ? .55 : 4); }
+  store();
+}
+const animalEvents = new Set(['neko','koneko','mimi','shippo','negoto','kezukuroi','meaatta','kotori','kamome','kani','usagi','kitsune','inu','tanuki','akubi','kaeru']);
 // ---- ループ ----
 function frame(ms) {
   now = ms / 1000; const dt = Math.min(.1, now - (prevNow || now)); prevNow = now;
@@ -324,8 +366,8 @@ function frame(ms) {
     if (!day.done) quiet += dt * calm;
     ph = quiet;
     for (const e of evList()) if (quiet >= evT(e) && day.plan.includes(e.id) && !day.lines.includes(e.id)) {
-      day.lines.push(e.id); firstCheck(day, e.id); say(catText(day, e.id, sayOf(day, e))); store();
-      if (e.w >= day.w) { day.w = e.w; snapAt = quiet + 4; }
+      if (e.id.startsWith('inu_') || !visibleEvent(e.id)) continue;
+      recordEvent(e, animalEvents.has(e.id));
     }
     if (snapAt && quiet >= snapAt && calm > .99) { snapAt = 0; snap(); }
     if (!day.done && quiet >= DAY_END) {
