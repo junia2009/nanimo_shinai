@@ -21,7 +21,7 @@ h1{font:600 clamp(36px,5vw,78px)/1.3 "Klee One","Yu Mincho","Hiragino Mincho Pro
 #snd:checked+svg .mute,#snd:not(:checked)+svg .waves{display:none}
 #snd:not(:checked)~span{text-decoration:line-through}
 .dock label:focus-within{outline:2px solid var(--accent)}
-#ver{position:absolute;bottom:12px;right:18px;font:12px serif;opacity:.62}
+#ver{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));padding:2px 8px;border-radius:12px;background:#fffdf4e6;color:var(--ink);font:600 13px/1.4 system-ui,sans-serif;pointer-events:none}
 .menu{background:#173438aa}
 .say{text-shadow:0 1px 4px #132432,0 0 10px #132432,0 0 18px #132432}
 #saveStatus:empty{display:none}
@@ -38,13 +38,12 @@ h1{font:600 clamp(36px,5vw,78px)/1.3 "Klee One","Yu Mincho","Hiragino Mincho Pro
 }
 @media(max-aspect-ratio:1/1),(max-width:710px) and (min-height:530px){
   #title{background:linear-gradient(#fffdf4ec,#fffdf4a6 25%,transparent 49%)}
-  .intro{left:0;right:0;top:max(5vh,env(safe-area-inset-top));transform:none}
+  .intro{left:0;right:0;top:max(5vh,calc(36px + env(safe-area-inset-top,0px)));transform:none}
   h1{font-size:clamp(32px,10vw,54px)}
   .sprig{width:60px;margin-bottom:6px}
   .intro p{font-size:15px;line-height:1.8;margin:.7em 0 1em}
   .actions .btn{min-height:48px}
   .actions .btn{padding:7px 12px;font-size:14px}
-  #ver{display:none}
 }
 @media(max-width:650px){
   .dock{width:calc(100% - 20px);max-width:420px;padding:4px;bottom:max(3.5vh,env(safe-area-inset-bottom))}
