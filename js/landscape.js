@@ -174,7 +174,7 @@ const landscape = (() => {
     });
     g.save();g.globalAlpha=(snow ? .39 : sand ? .54 : .86)*(1-night*.86);g.drawImage(tile,0,top,W,H-top);g.restore();
   }
-  function reflection(sun,moon,night) {
+  function reflection(night) {
     g.save();
     const water=layer('water',960,176,c=>{
       for(let i=0;i<1560;i++) {
@@ -187,15 +187,6 @@ const landscape = (() => {
     for(let j=0;j<2;j++){
       g.globalAlpha=(j ? .45 : .76)*(1-night*.75);
       for(let x=-w+(now*(j?5:-4)*S%w);x<W;x+=w) g.drawImage(water,x,L.hz,w,H*(j ? .19 : .14));
-    }
-    const x=sun.on?sun.x:moon.x;
-    g.globalAlpha=sun.on?light()*.6:moon.t*.32;
-    wash(g,x,L.hz+H*.047,100*S,H*.12,sun.on?'#fff1b6':'#cfdeff');
-    for(let i=0;i<120;i++){
-      const t=hh(i+5),u=(hh(i+521)+hh(i+211)-1)*(35+90*t);
-      const f=.5+.5*Math.sin(now*2.2+i);
-      g.fillStyle="#fff9df";
-      oval(g,x+u*S,L.hz+t*H*.125,(2+10*t)*S*f,S*f);
     }
     g.restore();
   }

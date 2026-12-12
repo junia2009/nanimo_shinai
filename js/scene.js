@@ -145,6 +145,8 @@ function drawPerson(px, py, sleep) {
   ell(px + 14 * S, py - 6 * S, 22 * S, 6 * S, 'rgba(0,0,0,.12)');
   ell(px + 14 * S, py - 8 * S, 20 * S, 7 * S, ramp([[0, '#3d4a6b'], [230, '#151829']], ph));
   ell(px, py - 30 * S - br * .3, 13 * S * (season === 'fuyu' ? 1.15 : 1), 22 * S + br * .5, shirt, -.12);
+  g.save(); g.translate(px,py-30*S-br*.3); g.rotate(-.12);
+  daylight.rim(season === 'fuyu' ? 14.8 : 12.8,0,21.5); g.restore();
   if (season === 'fuyu') ell(px - 2 * S, py - 50 * S - br * .6, 10 * S, 4.5 * S, ramp([[0, '#c8453a'], [160, '#7a3a40'], [230, '#2a1a24']], ph), -.1); // マフラー
   g.save(); g.translate(px - 2 * S, py - 52 * S - br * .6 - lookUp * 1.5 * S); g.rotate(nod);
   circ(0, -12 * S, 12 * S, skin); g.fillStyle = ramp([[0, '#3a2b27'], [230, '#0e0b12']], ph);
@@ -154,6 +156,7 @@ function drawPerson(px, py, sleep) {
     g.fillStyle = ramp([[0, '#c8453a'], [230, '#2a1a24']], ph); g.fillRect(-12.4 * S, -19 * S, 24.8 * S, 3 * S); }
   if (season === 'fuyu' && place !== 'engawa') { g.fillStyle = ramp([[0, '#e8e2d6'], [160, '#8e8aa0'], [230, '#3a3a50']], ph); // ニット帽
     g.beginPath(); g.arc(0, -12.5 * S, 13.3 * S, Math.PI, 0); g.fill(); circ(0, -27 * S, 3.8 * S, g.fillStyle); }
+  daylight.rim(12.6,-14,12.6);
   const eye = ramp([[0, '#3a2b27'], [230, '#0e0b12']], ph), ex = catLook * 2.2 * S, ey = -7.5 * S - lookUp * 2 * S; // め
   if (sleep > .5 || (now % 4.3) < .14) { g.strokeStyle = eye; g.lineWidth = 1.1 * S; g.beginPath(); g.arc(-4.5 * S + ex, ey, 1.6 * S, .3, Math.PI - .3); g.stroke(); g.beginPath(); g.arc(3.5 * S + ex, ey, 1.6 * S, .3, Math.PI - .3); g.stroke(); }
   else { circ(-4.5 * S + ex, ey, 1.2 * S, eye); circ(3.5 * S + ex, ey, 1.2 * S, eye); }
@@ -415,12 +418,15 @@ function drawSky(dt, live, night) {
   if (ichiban > 0) { const x = W * .22, y = H * .2; circ(x, y, 7 * S, `rgba(255,240,200,${ichiban * .18})`); circ(x, y, 2.4 * S, `rgba(255,250,230,${ichiban})`); }
   // 太陽と月
   const sunT = clamp(ph / 175, 0, 1), sun = {x: W * lerp(L.sun[0], L.sun[1], sunT), y: lerp(H * .18, L.sun[2], sunT ** 1.6), c: ramp([[0, '#fff6d8'], [90, '#ffd48a'], [150, '#ff8a55']], ph), on: sunT < 1};
+  const mA = day && day.moon != null ? day.moon : null, mT = mA != null ? moonRiseT(mA) : 180, lit = mA != null ? moonLit(mA) : 1;
+  const mt = ss(mT, mT + 100, ph), moon = {t: mt, x: W * lerp(L.moon[0], L.moon[1], mt), y: lerp(L.moon[2], H * .16, mt)};
+  daylight.update(sun,moon,lit);
   landscape.air(sun);
+  daylight.sky();
   if (sun.on) { const sr = 36 * S, halo = g.createRadialGradient(sun.x, sun.y, sr * .5, sun.x, sun.y, sr * 4);
     halo.addColorStop(0, sun.c.replace('rgb', 'rgba').replace(')', ',.5)')); halo.addColorStop(1, 'rgba(255,200,150,0)');
     g.globalAlpha = 1 - Math.max(rain, overcastK() * .8) * .85; g.fillStyle = halo; g.fillRect(sun.x - sr * 4, sun.y - sr * 4, sr * 8, sr * 8); circ(sun.x, sun.y, sr, sun.c); g.globalAlpha = 1; }
-  const mA = day && day.moon != null ? day.moon : null, mT = mA != null ? moonRiseT(mA) : 180, lit = mA != null ? moonLit(mA) : 1;
-  const mt = ss(mT, mT + 100, ph), moon = {t: mt, x: W * lerp(L.moon[0], L.moon[1], mt), y: lerp(L.moon[2], H * .16, mt)};
+  daylight.sunlight();
   if (mt > 0) { const big = season === 'aki' ? 1.25 : 1, hazy = season === 'haru' ? 2 : 1, mr = 26 * S * big;
     const mg = g.createRadialGradient(moon.x, moon.y, mr, moon.x, moon.y, mr * (5 + hazy * 1.2)); mg.addColorStop(0, `rgba(255,250,220,${(.22 + hazy * .04) * (.3 + .7 * lit)})`); mg.addColorStop(1, 'rgba(255,250,220,0)');
     g.fillStyle = mg; g.fillRect(moon.x - mr * 10, moon.y - mr * 10, mr * 20, mr * 20);
@@ -543,18 +549,9 @@ function drawOka(dt, live, night) {
   g.lineTo(W, H); g.fill();
   landscape.ground(night);
   breeze.blades(night);
-  g.save();
-  g.globalAlpha = landscape.light();
-  landscape.wash(g,L.tx + (80+ph*.7+breeze.at(L.tx,.34)*7)*S,L.ty+20*S,(season==='fuyu'?130:199)*S,35*S,'#18304951');
-  g.restore();
-  const shadow = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-  shadow.addColorStop(0, 'rgba(25,47,74,.21)');
-  shadow.addColorStop(1, 'rgba(25,47,74,0)');
-  g.save();
-  g.translate(L.tx + 45 * S, L.ty + 5 * S);
-  g.scale(130 * S, 15 * S);
-  g.fillStyle = shadow; g.fillRect(-1, -1, 2, 2);
-  g.restore();
+  daylight.ground(L.px,L.ty);
+  daylight.cast(season === 'fuyu' ? 'bare' : 'tree', L.tx, L.ty);
+  landscape.wash(g,L.tx,L.ty,57*S,9*S,'#15223c49');
   return drawTree(L.tx, L.ty, 1, treeKind(), night);
 }
 
@@ -583,6 +580,8 @@ function drawEngawa(dt, live, night) {
   const gg = g.createLinearGradient(0, gy, 0, H); gg.addColorStop(0, pc('hillT')); gg.addColorStop(1, pc('hillB'));
   g.fillStyle = gg; g.fillRect(0, gy, W, H - gy);
   landscape.ground(night);
+  daylight.ground(L.tx,gy);
+  daylight.cast(season === 'fuyu' ? 'bare' : 'tree',L.tx,L.ty,L.k);
   const sway = drawTree(L.tx, L.ty, L.k, treeKind(), night);
   const lx = x0 - 175 * S, lb = gy + 46 * S; // 石灯籠
   if (lx > L.tx + 60 * S) { const st = ramp([[0, '#9c988e'], [160, '#55546a'], [230, '#1e1e2a']], ph), sd = ramp([[0, '#7a766e'], [230, '#14141e']], ph);
@@ -611,7 +610,7 @@ function drawEngawa(dt, live, night) {
   const on = amb('akari'); akariGlow = lerp(akariGlow, on ? 1 : 0, Math.min(1, dt * .5));
   const sx0 = x0 + 36 * S;
   g.fillStyle = r4(['#f2ead8', '#e8d2bc', '#8a8698', '#2a2a3e']); g.fillRect(sx0, ey, W - sx0, fy - ey);
-  if (akariGlow > .01) { g.fillStyle = `rgba(255,214,140,${.85 * akariGlow})`; g.fillRect(sx0, ey, W - sx0, fy - ey); } // へやのあかり
+  if (akariGlow > .01) daylight.room(sx0,ey,W-sx0,fy-ey);
   const koshi = fy - 60 * S, pw = 136 * S; // 腰板の高さ・障子一枚の幅
   landscape.shoji(sx0,ey,koshi);
   g.strokeStyle = woodD; g.lineWidth = 1.5 * S;
@@ -652,6 +651,7 @@ function drawEngawa(dt, live, night) {
   if (season === 'aki' && seen('tsuki')) { const dx = L.px - 72 * S, dango = ramp([[0, '#fbf6ea'], [230, '#a8a6bc']], ph);
     g.fillStyle = wood; g.fillRect(dx - 13 * S, fy - 8 * S, 26 * S, 8 * S);
     for (const [ox, oy] of [[-7, 0], [0, 0], [7, 0], [-3.5, -6], [3.5, -6], [0, -12]]) circ(dx + ox * S, fy - 12 * S + oy * S, 3.8 * S, dango); }
+  daylight.veranda();
   return sway;
 }
 
@@ -671,14 +671,10 @@ function drawUmibe(dt, live, night, sun, moon) {
     for (const fx of [.12, .34, .5]) circ(W * fx, hz + 2 * S, 1.6 * S, `rgba(255,220,140,${lit * night})`); } // 漁火
   else circ(lx, ly - 37 * S, 3 * S, tw);
   breeze.reflect(false, night);
-  landscape.reflection(sun,moon,night);
+  landscape.reflection(night);
   for (const s of shimmer) { const x = ((s.x * W + now * s.v * S) % W + W) % W, y = hz + s.y * H * .14;
     g.fillStyle = `rgba(255,255,255,${s.a * (1 - night * .75)})`; g.fillRect(x, y, s.w * S * (.4 + s.y), 1.2 * S); }
-  if (sun.on && sun.y < hz + 30 * S) { const a = .55 * (1 - ss(160, 178, ph)); // 夕日の道
-    for (let i = 0; i < 16; i++) { const y = hz + 2 * S + i * i * .8 * S + i * 2 * S, w = (10 + i * 5) * S * (.7 + .3 * Math.sin(now * 2 + i));
-      g.fillStyle = sun.c.replace('rgb', 'rgba').replace(')', `,${a * (1 - i / 17)})`); g.fillRect(sun.x - w / 2, y, w, 2 * S); } }
-  if (moon.t > 0) for (let i = 0; i < 16; i++) { const y = hz + 2 * S + i * i * .8 * S + i * 2 * S, w = (8 + i * 4) * S * (.7 + .3 * Math.sin(now * 1.6 + i)); // 月の道
-    g.fillStyle = `rgba(255,244,204,${.45 * moon.t * (1 - i / 17)})`; g.fillRect(moon.x - w / 2, y, w, 2 * S); }
+  daylight.pathOnWater();
   drawFar(dt, live, night);
   drawFlyers(dt, live);
   // くい
@@ -692,6 +688,7 @@ function drawUmibe(dt, live, night, sun, moon) {
   g.strokeStyle = `rgba(70,60,60,${.12 * (1 - night * .5)})`; g.lineWidth = 14 * S; g.beginPath();
   for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, shoreY(x) + 8 * S); g.stroke();
   landscape.ground(night);
+  daylight.ground(L.px,L.py);
   seaGlow = lerp(seaGlow, amb('yakouchu') ? night : 0, Math.min(1, dt * .4));
   const foam = (off, a, w) => { g.lineWidth = w; g.beginPath(); for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, shoreY(x) - off); g.stroke(); };
   if (seaGlow > .02) { g.strokeStyle = `rgba(80,220,255,${.35 * seaGlow})`; foam(0, 0, 8 * S); g.strokeStyle = `rgba(120,240,255,${.25 * seaGlow})`; foam(10 * S * (1 + sw), 0, 5 * S); }
@@ -754,6 +751,7 @@ function draw(dt) {
   drawGroundLife(dt, live, night);
   drawAnimalsGround(dt, live, night);
   const sleep = ss(300, 306, ph);
+  daylight.cast('person',L.px,L.py);
   drawPerson(L.px, L.py, sleep);
   drawDog(dt, live, night);
   drawKasa(L.px, L.py);

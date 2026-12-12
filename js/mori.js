@@ -56,6 +56,7 @@ function drawMori(dt, live, night) {
   for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, back + Math.sin(x / W * 7) * 3 * S);
   g.lineTo(W, H); g.fill();
   landscape.ground(night);
+  daylight.ground(L.px,L.py);
   if (!fuyu) { g.strokeStyle = r4(MORI.floor[season][1]); g.lineWidth = 1.5 * S; // 下草
     for (let i = 0; i < 46; i++) { const x = hh(i + 70) * W, y = back + 16 * S + hh(i + 90) ** .7 * (H - back - 20 * S), k = .5 + (y - back) / (H - back), sw = breeze.at(x,.08) * 5 * S;
       for (let j = -2; j <= 2; j++) line(x + j * 3 * S * k, y, x + j * 6 * S * k + sw, y - (12 - Math.abs(j) * 3) * S * k); } }
@@ -82,15 +83,14 @@ function drawMori(dt, live, night) {
     ell(b.x + s * b.w * (1.02 + hh(i) * .1), b.y, (3 + t * 12) * S, (1.5 + t * 5) * S, bankC); }
   for (let i = 0; i < 28; i++) { const t = (hh(i) + now * .045 * (.6 + hh(i + 9))) % 1, b = brook(t), x = b.x + (hh(i + 5) - .5) * b.w * 1.4;
     g.fillStyle = `rgba(255,255,255,${.55 * Math.sin(t * Math.PI) * (1 - night * .7)})`; g.fillRect(x, b.y, (3 + 10 * t) * S, 1.2 * S); }
-  if (night > .3) { const mb = brook(.55); g.fillStyle = `rgba(255,244,204,${.25 * ss(180, 280, ph)})`; // 月のうつりこみ
+  if (night > .3) { const mb = brook(.55); g.fillStyle = `rgba(255,244,204,${.25 * daylight.moonlight()})`; // 月のうつりこみ
     for (let i = 0; i < 4; i++) g.fillRect(mb.x - mb.w * .3 + Math.sin(now * 2 + i) * 4 * S, mb.y + i * 6 * S, mb.w * .6, 1.5 * S); }
   // しか：小川の、むこうぎわ
   drawDeer(dt, live);
   // 木もれ日
   if (amb('komorebi')) { const a = (1 - ss(70, 120, ph)) * (1 - rainNow()) * (mode === 'title' ? 1 : ss(5, 10, quiet));
-    if (a > 0) { g.fillStyle = `rgba(255,250,214,${.1 * a})`;
-      for (let i = 0; i < 5; i++) { const x = W * (.06 + i * .2) + breeze.at(W*(.06+i*.2),.3) * 9 * S, w = (14 + hh(i) * 16) * S, bot = H * .95, dx = (bot - 0) * .35;
-        g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w, 0); g.lineTo(x + dx + w * 3, bot); g.lineTo(x + dx, bot); g.fill(); }
+    if (a > 0) {
+      daylight.shafts(a);
       for (let i = 0; i < 16; i++) { const x = hh(i) * W, y = back + 14 * S + hh(i + 20) * (H - back - 24 * S), f = .6 + .4 * Math.sin(now * 1.3 + i * 2);
         ell(x, y, (10 + hh(i + 4) * 10) * S, (3 + hh(i + 4) * 3) * S, `rgba(255,245,190,${.22 * a * f})`); } } }
   // てまえの大きな木と枝

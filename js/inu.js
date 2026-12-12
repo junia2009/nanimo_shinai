@@ -179,6 +179,7 @@ function drawDog(dt, live, night) {
     if (r.done && !moving && Math.abs(dog.yo) < 1 * S) { dog.mode = 'home'; dog.task = null; dog.sitUntil = quiet + 18; dog.face = -1; } }
   else { dog.x = home; dog.yo = 0; }
   const x = dog.x, gy = L.ground(x) + (place === 'umibe' ? 4 * S : 2 * S) + dog.yo;
+  if (!pose?.hide) daylight.cast('dog',x,gy,1-sleep*.48);
   const perk = Math.max(w('inu_mimi', 4, 5), w('inu_neko', 4, 5), w('inu_wafu', 2, 3), stir) > .3 || (pose && (pose.act === 'watch' || pose.act === 'run' || pose.act === 'bow'));
   const yawn = w('inu_akubi', 2.4, 3.2), pant = (season === 'natsu' && ph < 140 && sleep < .5) || (pose && pose.act !== 'sniff');
   const wagK = stir > .1 || (pose && (pose.wag || pose.act === 'bow' || pose.act === 'jump')) ? 1 : 0, wag = Math.sin(now * (wagK ? 16 : 4)) * (wagK ? .5 : sleep > .5 ? 0 : .15);
