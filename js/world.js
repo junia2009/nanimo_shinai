@@ -35,6 +35,8 @@ const ALLP = ['oka', 'engawa', 'umibe', 'mori'], ALLS = ['haru', 'natsu', 'aki',
 const WEV = [];
 const addW = (ps, ss_, e) => { for (const p of ps) for (const s of ss_) PLACES[p].ev[s].push(e); WEV.push(e); return e; };
 
+addW(ALLP, ALLS, V(31, 'firstBloom', 0, 6, ['あのつぼみが、ひらいている。'], ['前に見たつぼみが、花を咲かせていた。']));
+
 // 月のない夜
 addW(ALLP, ALLS, V(200, 'yami', 0, 5, ['月のない夜。星が、こぼれそう。', '今夜は、月がおやすみ。星が、いっぱい。'],
   ['月のない夜で、星がこぼれそうなくらい見えた。', '今夜は、お月さまがおやすみだった。星が、いっぱい出ていた。']));
@@ -294,15 +296,7 @@ function drawWorldFront(dt, live, night) {
     const ex = x + Math.cos(14) * 11.9 * S, ey = y - 3 * S + Math.sin(14) * 3.6 * S; circ(ex, ey, 1.2 * S, '#ff7a4a');
     g.strokeStyle = `rgba(235,235,245,${.4 - night * .15})`; g.lineWidth = 1 * S; g.beginPath(); g.moveTo(ex, ey);
     for (let i = 1; i < 16; i++) g.lineTo(ex + Math.sin(now * 1.3 - i * .45) * i * .5 * S, ey - i * 3 * S); g.stroke(); }
-  if (amb('koneko') && cat.st === 'come') { const C = COATS[day.coat] || COATS.chatora, fur = r3(C.fur), x = cat.x + 44 * S, cy = L.ground(x), st = Math.sin(now * 11) * 2 * S; // こねこも、とことこ
-    g.strokeStyle = fur; g.lineWidth = 2.6 * S; line(x - 5 * S, cy - 7 * S, x - 5 * S + st, cy); line(x + 5 * S, cy - 7 * S, x + 5 * S - st, cy);
-    ell(x, cy - 9 * S, 9 * S, 4.6 * S, fur); circ(x - 9 * S, cy - 14 * S, 5 * S, fur);
-    g.fillStyle = fur; g.beginPath(); g.moveTo(x - 13 * S, cy - 16 * S); g.lineTo(x - 12 * S, cy - 22 * S); g.lineTo(x - 9 * S, cy - 18 * S); g.lineTo(x - 6 * S, cy - 22 * S); g.lineTo(x - 5 * S, cy - 16 * S); g.fill();
-    g.strokeStyle = r3(C.fur); line(x + 8 * S, cy - 10 * S, x + 13 * S, cy - 17 * S); }
-  if (amb('koneko') && cat.st === 'sleep') { const C = COATS[day.coat] || COATS.chatora, fur = r3(C.fur), x = cat.x + 48 * S, cy = L.ground(x); // こねこ
-    ell(x, cy - 6 * S, 10 * S, 6.4 * S + Math.sin(now * 2.2) * .4 * S, fur); circ(x - 8 * S, cy - 8 * S, 5.4 * S, fur);
-    g.fillStyle = fur; g.beginPath(); g.moveTo(x - 12 * S, cy - 10 * S); g.lineTo(x - 11 * S, cy - 16 * S); g.lineTo(x - 8 * S, cy - 12 * S); g.lineTo(x - 5 * S, cy - 16 * S); g.lineTo(x - 4 * S, cy - 10 * S); g.fill();
-    g.strokeStyle = '#2a2020'; g.lineWidth = .9 * S; g.beginPath(); g.arc(x - 10 * S, cy - 8 * S, 1.3 * S, .2, Math.PI - .2); g.stroke(); }
+  drawKitten();
   if (amb('meaatta') && since('meaatta') < 3 && !wd.done.has('meaatta') && cat.st === 'sleep') { wd.done.add('meaatta'); cat.stir = 2.2; } // ねこと、目があう
   if (amb('kushami') && since('kushami') < 3 && !wd.done.has('kushamiCat')) { wd.done.add('kushamiCat'); cat.stir = 2.4; } // ねこが、びくっ
 }

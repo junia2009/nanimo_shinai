@@ -224,7 +224,8 @@ function drawCat(dt, live) {
     cat.t += dt;
     if (cat.t > 2.6) {
       cat.st = 'leave';
-      sayAction(`${COATS[day.coat]?.name || '猫'}が、そっと帰っていく。`);
+      const pair = seen('koneko') ? 'と子猫' : '';
+      sayAction(`${COATS[day.coat]?.name || '猫'}${pair}が、そっと帰っていく。`);
     }
   }
   if (cat.st === 'leave' && live) { cat.x += 50 * S * dt; if (cat.x > W + 60 * S) cat.st = 'gone'; }
@@ -836,6 +837,7 @@ function draw(dt) {
   if (place === 'umibe') drawCrab(dt, live);
   if (place === 'mori') { drawButterfly(dt, live); drawMoriFront(dt, live, night); }
   drawGrass();
+  drawGarden(night);
   drawFront(dt, live, night); // てまえのもの
   drawFrontLife(dt, live, night);
   drawFalling(dt, live, night);

@@ -42,6 +42,13 @@ const giftTag = d => d.gift && GIFTS[d.gift] ? `<canvas class="gift" width="96" 
 const hashStr = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const vix = (d, e, n) => hashStr(`${d.seed || 0}|${d.date}|${e.id}`) % n;
 function catArrival(d, e) {
+  if (e.id === 'koneko' && d.kittenDays === 0) {
+    return [['猫のそばに、小さな子猫がやってきた。'],['猫の隣で、小さな子猫が丸くなった。']];
+  }
+  if (e.id === 'koneko' && d.kittenDays > 0) {
+    const text = d.kittenDays >= 7 ? '猫の隣に、見覚えのある子猫。ずいぶん大きくなった。' : '猫の隣に、あの子猫がまた来た。';
+    return [[text],[text]];
+  }
   if (e.id !== 'neko') return null;
   const where = {oka:'隣', engawa:'座布団の上', mori:'切り株のそば', umibe:'砂の上'}[dPlace(d)];
   const pose = {maru:'丸くなった', kobako:'前足をしまって座った', hesoten:'おなかを見せて寝転んだ'}[d.pose];
@@ -65,13 +72,14 @@ function companions() {
   let visits = 0;
   for (const d of book.days) {
     if (d.lines.includes('neko') && COATS[d.coat]) cats[dPlace(d)] = d.coat;
+    rememberKitten(d);
     if (d.quiet >= 30) visits++;
   }
   // 古い絵日記が60件の枠から外れても、覚えたことは残す。
   book.visits = Math.min(3, Math.max(book.visits || 0, visits));
   return {familiar: cats[place], visits: book.visits};
 }
-function newDay() {
+function newDay(date = new Date()) {
   const {familiar, visits} = companions();
   const weather = pick(SEASONS[season].weather);
   let plan = PLACES[place].ev[season].filter(e => Math.random() < e.p).map(e => e.id);
@@ -80,11 +88,12 @@ function newDay() {
   if (familiar && !plan.includes('neko') && Math.random() < .45) plan.push('neko');
   plan.unshift(visits >= 3 ? 'inu_suri' : visits ? 'inu_okaeri' : 'inu_nade');
   if (!plan.includes('neko')) plan = plan.filter(id => id !== 'akubi'); // あくびは、ねこがきた日だけ
-  const wp = worldPlan(plan, weather, place, season); plan = inuPlan(wp.plan, weather); // ほんとうの月と、こよみと
+  const wp = worldPlan(plan, weather, place, season, date); plan = inuPlan(wp.plan, weather); // ほんとうの月と、こよみと
   const coat = familiar && Math.random() < .65 ? familiar : pick(Object.keys(COATS));
   const reunion = plan.includes('neko') && coat === familiar;
   const pose = pick(season === 'natsu' ? ['maru', 'kobako', 'hesoten'] : ['maru', 'maru', 'kobako']);
-  day = {date: ymd(new Date()), place, season, weather, coat, pose, reunion, seed: Math.floor(Math.random() * 1e6), moon: wp.moon, kinen: wp.kinen, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
+  day = {date: ymd(date), place, season, weather, coat, pose, reunion, seed: Math.floor(Math.random() * 1e6), moon: wp.moon, kinen: wp.kinen, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
+  grow(day);
   book.days.push(day); if (book.days.length > 60) book.days.shift();
   store();
 }
@@ -370,6 +379,7 @@ const drawnThisFrame = new Set();
 const shown = id => drawnThisFrame.add(id);
 // 予定だけでは出現が決まらないものは、描画側で合図する。
 const drawEvents = new Set([
+  'firstBloom','koneko',
   'ageha', 'amagaeru', 'azarashi', 'batta', 'chidori', 'daisankaku', 'densha',
   'fune', 'fusen', 'greenflash', 'hakubishin', 'hakucho', 'hanabi', 'hato',
   'higasa', 'hikoukigumo', 'hotaru', 'inazuma', 'inoshishi', 'iruka', 'kamihikouki',
@@ -411,7 +421,7 @@ function visibleEvent(id) {
     case 'fuyuboshi': return ss(350, 380, ph) > .4;
     case 'kirehare': return fogK() < .65;
     case 'kitsuneame': return kitsuneAme() > .15;
-    case 'neko': case 'koneko': case 'mimi': case 'shippo': case 'negoto': case 'kezukuroi': case 'meaatta': return cat.st === 'sleep';
+    case 'neko': case 'mimi': case 'shippo': case 'negoto': case 'kezukuroi': case 'meaatta': return cat.st === 'sleep';
     case 'kotori': case 'kamome': return bird.st === 'perch';
     case 'kani': return crab.st !== 'away' && crab.x > 10*S;
     case 'usagi': return rabbit.st !== 'away' && rabbit.x > 8*S && rabbit.x < W-8*S;
