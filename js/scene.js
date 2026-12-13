@@ -142,9 +142,10 @@ function drawTree(tx, ty, k, kind, night) {
 function drawPerson(px, py, sleep) {
   // 小さなしぐさ：いきをして、まばたきして、ときどき空を見あげたり、ねこを見たり
   const awake = 1 - sleep, br = Math.sin(now * (sleep > .5 ? .7 : 1.1)) * (sleep > .5 ? 1.2 : .8) * S;
-  const ku = (now + 7) % 23, lookUp = ss(0, 1.2, ku) * (1 - ss(3.5, 4.7, ku)) * awake;
-  const kc = (now + 15) % 31, catLook = cat.st === 'sleep' ? ss(0, 1, kc) * (1 - ss(4.5, 5.5, kc)) * awake : 0;
-  const nod = sleep * .35 + Math.sin(now * .8) * .03 * sleep + catLook * .14 - lookUp * .05;
+  const pet = petPose(), affection = pet?.look || 0;
+  const ku = (now + 7) % 23, lookUp = ss(0, 1.2, ku) * (1 - ss(3.5, 4.7, ku)) * awake * (1-affection);
+  const kc = (now + 15) % 31, catLook = cat.st === 'sleep' && !affection ? ss(0, 1, kc) * (1 - ss(4.5, 5.5, kc)) * awake : 0;
+  const nod = sleep * .35 + Math.sin(now * .8) * .03 * sleep + catLook * .14 - lookUp * .05 - affection*.29;
   const skin = ramp([[0, '#f2c9a5'], [160, '#9a7a78'], [230, '#3c3346']], ph), shirt = ramp([[0, season === 'fuyu' ? '#5a7fb0' : '#e8875a'], [160, '#6a5060'], [230, '#2e2235']], ph);
   ell(px + 14 * S, py - 6 * S, 22 * S, 6 * S, 'rgba(0,0,0,.12)');
   ell(px + 14 * S, py - 8 * S, 20 * S, 7 * S, ramp([[0, '#3d4a6b'], [230, '#151829']], ph));
@@ -161,15 +162,38 @@ function drawPerson(px, py, sleep) {
   if (season === 'fuyu' && place !== 'engawa') { g.fillStyle = ramp([[0, '#e8e2d6'], [160, '#8e8aa0'], [230, '#3a3a50']], ph); // ニット帽
     g.beginPath(); g.arc(0, -12.5 * S, 13.3 * S, Math.PI, 0); g.fill(); circ(0, -27 * S, 3.8 * S, g.fillStyle); }
   daylight.rim(12.6,-14,12.6);
-  const eye = ramp([[0, '#3a2b27'], [230, '#0e0b12']], ph), ex = catLook * 2.2 * S, ey = -7.5 * S - lookUp * 2 * S; // め
-  if (sleep > .5 || (now % 4.3) < .14) { g.strokeStyle = eye; g.lineWidth = 1.1 * S; g.beginPath(); g.arc(-4.5 * S + ex, ey, 1.6 * S, .3, Math.PI - .3); g.stroke(); g.beginPath(); g.arc(3.5 * S + ex, ey, 1.6 * S, .3, Math.PI - .3); g.stroke(); }
+  const eye = ramp([[0, '#3a2b27'], [230, '#0e0b12']], ph), ex = (catLook * 2.2 - affection*2.8) * S, ey = (-7.5 + affection*1.6) * S - lookUp * 2 * S; // め
+  if (sleep > .5 || (now % 4.3) < .14 || (pet?.reach > .95 && pet.stroke > .64)) { g.strokeStyle = eye; g.lineWidth = 1.1 * S; g.beginPath(); g.arc(-4.5 * S + ex, ey, 1.6 * S, .3, Math.PI - .3); g.stroke(); g.beginPath(); g.arc(3.5 * S + ex, ey, 1.6 * S, .3, Math.PI - .3); g.stroke(); }
   else { circ(-4.5 * S + ex, ey, 1.2 * S, eye); circ(3.5 * S + ex, ey, 1.2 * S, eye); }
+  if (pet?.reach > 0) {
+    g.globalAlpha *= pet.reach;
+    g.strokeStyle = eye; g.lineWidth = S;
+    g.beginPath(); g.arc(ex,-3.7*S,1.45*S,.45,Math.PI-.45); g.stroke();
+  }
   g.restore();
-  if (season === 'fuyu' && awake > .5 && place !== 'engawa' && (now + 3) % 17 < 2.6) { // さむいので、手をこすりあわせる
+  if (!affection && season === 'fuyu' && awake > .5 && place !== 'engawa' && (now + 3) % 17 < 2.6) { // さむいので、手をこすりあわせる
     const rub = Math.sin(now * 14) * 2.2 * S; circ(px - 8 * S + rub, py - 38 * S, 3.4 * S, skin); circ(px - 4 * S - rub, py - 37 * S, 3.4 * S, skin); }
   if (sleep > .5) { g.fillStyle = '#fff'; g.font = `${14 * S}px "Klee One",sans-serif`;
     for (let i = 0; i < 3; i++) { const k = (now * .4 + i / 3) % 1; g.globalAlpha = Math.sin(k * Math.PI) * sleep * .7;
       g.fillText('z', px + 10 * S + k * 24 * S, py - 72 * S - k * 40 * S); } g.globalAlpha = 1; }
+}
+
+// 肩から犬の頭まで。肩と手首の間に肘を置き、撫でる手を耳の後ろに沿わせる。
+function drawPetting(hx, hy, {reach, stroke}) {
+  const ax = L.px - 8*S, ay = L.py - 39*S;
+  const x = lerp(ax + 2*S, hx + (stroke*4 - 2)*S, reach);
+  const y = lerp(ay + 18*S, hy - (9 - stroke*1.1)*S, reach);
+  const elbowX = (ax+x)/2 - 4*S, elbowY = (ay+y)/2 + (7 - 11*reach)*S;
+  const shirt = ramp([[0, season === 'fuyu' ? '#5a7fb0' : '#e8875a'], [160, '#6a5060'], [230, '#2e2235']], ph);
+  const skin = ramp([[0, '#f2c9a5'], [160, '#9a7a78'], [230, '#3c3346']], ph);
+  g.save();
+  g.globalAlpha *= ss(0,.17,reach);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(ax,ay); g.quadraticCurveTo(elbowX,elbowY,x,y);
+  g.lineWidth = 9*S; g.strokeStyle = 'rgba(35,17,27,.16)'; g.stroke();
+  g.lineWidth = 7*S; g.strokeStyle = shirt; g.stroke();
+  ell(x,y,5*S,3*S,skin, -.3 + stroke*.17);
+  g.restore();
 }
 
 // ---- ねこ ----
@@ -784,6 +808,7 @@ function draw(dt) {
   breeze.update(dt);
   layout();
   const night = ss(150, 260, ph), live = mode === 'play' || mode === 'memory';
+  if (mode === 'memory') { g.save(); memoryCamera(dt); }
   const {sun, moon} = drawSky(dt, live, night);
   const sway = place === 'engawa' ? drawEngawa(dt, live, night) : place === 'umibe' ? drawUmibe(dt, live, night, sun, moon) : place === 'mori' ? drawMori(dt, live, night) : drawOka(dt, live, night);
   drawBehind(dt, live, night); // 人より奥にいるもの
@@ -791,6 +816,7 @@ function draw(dt) {
   drawAnimalsGround(dt, live, night);
   const sleep = ss(300, 306, ph);
   daylight.cast('person',L.px,L.py);
+  prepareDog(dt, mode === 'play');
   drawPerson(L.px, L.py, sleep);
   drawDog(dt, mode === 'play', night);
   drawKasa(L.px, L.py);
@@ -814,5 +840,6 @@ function draw(dt) {
   const vg = g.createRadialGradient(W / 2, H * .6, Math.min(W, H) * .3, W / 2, H * .6, Math.max(W, H) * .8);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(5,6,20,${.12 + night * .35})`);
   g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  if (mode === 'memory') g.restore();
   return moon;
 }

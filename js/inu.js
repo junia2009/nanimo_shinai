@@ -13,6 +13,7 @@ const dog = {stir: 0, mode: 'home', x: null, yo: 0, face: -1, task: null, sitUnt
 
 // いぬの、できごと
 const inuFrom = WEV.length;
+addW(ALLP, ALLS, V(15, 'inu_nade', 0, 6, ['犬の頭を、そっとなでる。'], ['頭をなでると、犬が目を細めた。']));
 addW(ALLP, ALLS, V(11, 'inu_okaeri', 0, 4, ['犬が、こちらを見てしっぽを振っている。'], ['犬が、こちらを向いてしっぽを振ってくれた。']));
 addW(ALLP, ALLS, V(11, 'inu_suri', 0, 6, ['犬が、そっと寄り添ってきた。'], ['犬が、そばに寄って目を閉じた。']));
 addW(ALLP, ALLS, V(80, 'inu_mimi', .35, 3, ['犬が、耳をぴんと立てた。', '犬の耳が、ぴくっ。何か聞こえたのかな。'], ['犬が、耳をぴんと立てた。', '犬の耳が、ぴくってした。何か聞こえたのかな。']));
@@ -50,7 +51,7 @@ const inuPlan = (plan, weather) => { if (!plan.includes('neko')) plan = plan.fil
 const inuSitEnd = () => day ? 25 + (day.seed || 0) % 40 : 1e9;
 // 散歩中は家でのしぐさを待たせる。しぐさ・声・字幕を同じ時計で動かす。
 const gestureTime = {
-  inu_okaeri: 4.5, inu_suri: 6,
+  inu_nade: 7, inu_okaeri: 7, inu_suri: 9,
   inu_mimi: 3, inu_kunkun: 4, inu_akubi: 3.4, inu_ohara: 13,
   inu_yume: 7, inu_neko: 3.5, inu_wafu: 2.6, inu_maru: 4,
   inu_haa: 5, inu_pittari: 4, inu_buruburu: 3
@@ -62,7 +63,7 @@ const inuHome = () => {
     const near = dog.gesture?.id === 'inu_suri' ? ss(.25, 2, dog.gesture.t) : seen('inu_suri') ? 1 : 0;
     return L.px - (40 - 10*near - 3*close)*S;
   }
-  if (place === 'engawa') return L.px + (120 - 20*close)*S;
+  if (place === 'engawa' && !has('inu_nade') && !has('inu_okaeri')) return L.px + (120 - 20*close)*S;
   return L.px - (40 - 13*close)*S;
 };
 function inuNote(id) {
@@ -71,26 +72,50 @@ function inuNote(id) {
   if (e) recordEvent(e, true);
 }
 const greeting = id => id === 'inu_okaeri' || id === 'inu_suri';
+const together = id => id === 'inu_nade' || greeting(id);
+// 絵日記では、起きている犬とのひとときだけを静かに繰り返す。記録は増やさない。
+function prepareDog(dt, play) {
+  if (play) updateGesture(dt);
+  if (mode !== 'memory') return;
+  const t = (memoryTime - nearStart) % 32;
+  if (dog.gesture && !nearView) {
+    dog.gesture.t += dt;
+    if (dog.gesture.t >= gestureTime[dog.gesture.id]) dog.gesture = null;
+    return;
+  }
+  dog.gesture = nearView && ph < 290 && inuHome() < L.px && t < gestureTime.inu_nade
+    ? {id:'inu_nade', t} : null;
+}
+function petPose() {
+  const k = dog.gesture;
+  if (!together(k?.id)) return null;
+  const end = gestureTime[k.id], start = k.id === 'inu_suri' ? 2.1 : 1.2;
+  const look = ss(.1, 1, k.t) * (1-ss(end-1.1,end,k.t));
+  const reach = ss(start,start+1.1,k.t) * (1-ss(end-2.3,end-1.2,k.t));
+  const stroke = Math.sin((k.t-start-1.1)*3.6);
+  return {look, reach, stroke};
+}
 function updateGesture(dt) {
   if (dog.gesture) {
     const k = dog.gesture;
     k.t += dt;
     // 視線が向き、体が寄ってから字幕を出す。
-    if (greeting(k.id) && k.t >= (k.id === 'inu_suri' ? 2.25 : .65) && !seen(k.id)) inuNote(k.id);
+    const cue = {inu_suri:2.25, inu_nade:2.4, inu_okaeri:.65}[k.id];
+    if (cue && k.t >= cue && !seen(k.id)) inuNote(k.id);
     if (k.t < gestureTime[k.id]) return;
     dog.gesture = null;
   }
   if (dog.mode !== 'home' || day.done || now < actionUntil) return;
   for (const id of day.plan) {
     if (!gestureTime[id] || seen(id) || quiet < evOfT(id)) continue;
-    if (greeting(id) && ph > 24) continue;
+    if (together(id) && ph > 24) continue;
     if (id === 'inu_neko' && cat.st !== 'sleep') continue;
     if (id === 'inu_maru' && ph >= 318) continue;
     if (ph >= 300 && id !== 'inu_maru' && id !== 'inu_yume') continue;
     if (id === 'inu_yume' && ph < 310) continue;
     if (id === 'inu_buruburu' && rainNow() > .02) continue;
     dog.gesture = {id, t:0};
-    if (!greeting(id)) inuNote(id);
+    if (!together(id)) inuNote(id);
     if (id === 'inu_wafu') {
       sfx.tone(300,220,.09,.04,0,'triangle');
       sfx.tone(280,200,.07,.03,.12,'triangle');
@@ -214,7 +239,7 @@ function drawDog(dt, live, night) {
   const C0 = INU_COATS[inuCoat], c = {fur: r3(C0.fur), ura: r3(C0.ura), dark: ramp([[0, '#2a2020'], [230, '#0a080e']], ph), tan: C0.tan && r3(C0.tan), back: C0.back && r3(C0.back)};
   const home = inuHome(), dq = mode === 'play' ? dt : 0; // キツネやちょうちょと同じ、ほんとうの時間でうごく（さわって世界がとまっても、かさならないように）
   if (dog.x === null || mode !== 'play') { dog.x = home; dog.mode = 'home'; dog.task = null; dog.yo = 0; }
-  if (live) updateGesture(dt);
+  const pet = petPose();
   const gesture = dog.gesture;
   const w = id => {
     if (gesture?.id !== id) return 0;
@@ -244,8 +269,8 @@ function drawDog(dt, live, night) {
   if (!pose?.hide) daylight.cast('dog',x,gy,1-sleep*.48);
   const perk = Math.max(w('inu_mimi'), w('inu_neko'), w('inu_wafu'), stir) > .3 || (pose && (pose.act === 'watch' || pose.act === 'run' || pose.act === 'bow'));
   const yawn = w('inu_akubi'), pant = w('inu_haa') || (season === 'natsu' && !has('inu_haa') && ph < 140 && sleep < .5) || (pose && pose.act !== 'sniff');
-  const hello = greeting(gesture?.id) ? ss(0, .85, gesture.t) * (1 - ss(gestureTime[gesture.id]-1, gestureTime[gesture.id], gesture.t)) : 0;
-  const lean = gesture?.id === 'inu_suri' ? ss(1.5, 2.5, gesture.t) * hello : 0;
+  const hello = pet?.look || 0;
+  const lean = pet ? pet.reach * (.86 + .14 * pet.stroke) : 0;
   const wagK = (hello > .1 && lean < .5) || stir > .1 || (pose && (pose.wag || pose.act === 'bow' || pose.act === 'jump')) ? 1 : 0, wag = Math.sin(now * (wagK ? 16 : 4)) * (wagK ? .5 : sleep > .5 ? 0 : .15);
   const shake = w('inu_buruburu'), sx = Math.sin(now * 30) * shake * 3.5 * S;
   if (pose) { if (pose.hide) return;
@@ -255,28 +280,39 @@ function drawDog(dt, live, night) {
     g.translate(x, gy); g.scale(far, far); g.translate(-x, -gy);
     shibaStand(x, gy, c, {act: pose.act, run: pose.run, jump, perk, pant, wag});
     g.restore(); return; }
-  const sitting = mode === 'title' || greeting(gesture?.id) ? 1 : belly > .5 || sleep > .5 ? 0 : 1 - ss(Math.max(inuSitEnd(), dog.sitUntil), Math.max(inuSitEnd(), dog.sitUntil) + 2, quiet);
+  const sitEnd = Math.max(inuSitEnd(), dog.sitUntil);
+  const sitting = mode === 'title' ? 1 : belly > .5 || sleep > .5 ? 0 : Math.max(hello, 1 - ss(sitEnd, sitEnd + 2, quiet));
   const doze = gesture ? 0 : (1 - sleep) * (Math.sin(now * .05 + 2) > .75 ? 1 : 0) * (1 - sitting), down = Math.max(sleep, doze * .8), sniff = w('inu_kunkun');
   const glance = w('inu_neko');
   const bark = w('inu_wafu') && gesture.t < .65 ? Math.abs(Math.sin(gesture.t*10)) : 0;
   const ho = {perk, yawn, bark, pant: pant && sleep < .5, closed: false};
   function restingHead(hx, hy, closed=false) {
     g.save();
-    const turn = x < L.px ? hello : 0;
-    g.translate(hx + (turn*12 + lean*2)*S, hy - (hello*3 - lean*4 + glance*5 + yawn*4 + bark*3)*S);
-    if (turn > .5 || (glance > .5 && L.cat > x)) g.scale(-1,1);
+    g.translate(hx + lean*2*S, hy - (hello*3 - lean*4 + glance*5 + yawn*4 + bark*3)*S);
+    if (glance > .5 && L.cat > x) g.scale(-1,1);
     g.rotate(hello*.24 - lean*.39 + (yawn*.38 + bark*.24) + sniff*Math.sin(now*10)*.14);
     shibaHead(0,0,c,{...ho,closed:closed || lean > .4});
     g.restore();
   }
   if (sitting > .01) { g.globalAlpha = sitting; // おすわり
-    ell(x + 6 * S, gy - 1 * S, 18 * S, 3 * S, 'rgba(0,0,0,.12)');
-    shibaTail(x + 12 * S + sx, gy - 10 * S, c, wag);
-    ell(x + 5 * S + sx, gy - 8 * S, 11 * S, 8 * S, c.fur); ell(x - 2 * S + sx, gy - 19 * S, 8 * S, 13 * S, c.fur, .25); if (c.back) ell(x + 2 * S + sx, gy - 22 * S, 4 * S, 9 * S, c.back, .25);
-    ell(x - 6 * S + sx, gy - 18 * S, 4.4 * S, 9 * S, c.ura, .25);
-    g.strokeStyle = c.fur; g.lineWidth = 3.4 * S; line(x - 7 * S, gy - 12 * S, x - 8 * S, gy - 1 * S); line(x - 3 * S, gy - 12 * S, x - 3 * S, gy - 1 * S);
-    circ(x - 8 * S, gy - 1.4 * S, 1.8 * S, c.ura); circ(x - 3 * S, gy - 1.4 * S, 1.8 * S, c.ura);
-    restingHead(x - 6 * S + sx + glance*5*S, gy - 35 * S - sniff * 3 * S + Math.sin(now * 1.3) * .5 * S);
+    g.save();
+    const facePerson = hello > .5 && x < L.px;
+    // 向きを変える瞬間は胴を正面に寄せ、座る位置を保つ。
+    const profile = Math.abs(1 - 2*hello);
+    if (facePerson) { g.translate(2*x, 0); g.scale(-1, 1); }
+    ell(x + 6 * profile * S, gy - 1 * S, 18 * S, 3 * S, 'rgba(0,0,0,.12)');
+    shibaTail(x + 12 * profile * S + sx, gy - 10 * S, c, wag);
+    ell(x + 5 * profile * S + sx, gy - 8 * S, 11 * S, 8 * S, c.fur); ell(x - 2 * profile * S + sx, gy - 19 * S, 8 * S, 13 * S, c.fur, .25); if (c.back) ell(x + 2 * profile * S + sx, gy - 22 * S, 4 * S, 9 * S, c.back, .25);
+    ell(x - 6 * profile * S + sx, gy - 18 * S, 4.4 * S, 9 * S, c.ura, .25);
+    g.strokeStyle = c.fur; g.lineWidth = 3.4 * S; line(x - 7 * profile * S, gy - 12 * S, x - 8 * profile * S, gy - 1 * S); line(x - 3 * profile * S, gy - 12 * S, x - 3 * profile * S, gy - 1 * S);
+    circ(x - 8 * profile * S, gy - 1.4 * S, 1.8 * S, c.ura); circ(x - 3 * profile * S, gy - 1.4 * S, 1.8 * S, c.ura);
+    const hx = x - 6 * profile * S + sx + glance*5*S;
+    const hy = gy - 35 * S - sniff * 3 * S + Math.sin(now * 1.3) * .5 * S;
+    restingHead(hx, hy);
+    g.restore();
+    if (pet && facePerson && pet.reach > 0) {
+      drawPetting(2*x-hx-lean*2*S, hy-(hello*3-lean*4)*S, pet);
+    }
     if (sniff > .3) for (let i = 0; i < 2; i++) circ(x - 22 * S - i * 4 * S, gy - 40 * S - i * 3 * S - Math.abs(Math.sin(now * 6 + i)) * 2 * S, .9 * S, `rgba(255,255,255,${.5 * sniff})`);
     g.globalAlpha = 1; }
   if (sitting < .99) { g.globalAlpha = 1 - sitting; // ふせ・ねる・おなか

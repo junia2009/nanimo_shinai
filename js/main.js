@@ -78,7 +78,7 @@ function newDay() {
   if (weather === 'ゆき' && !plan.includes('yuki')) plan.push('yuki');
   if (weather === 'あめのちはれ') plan = [...plan.filter(id => !RAIN_SKIP.includes(id)), 'ame', 'niji', ...(place === 'oka' || place === 'mori' ? ['amagaeru'] : [])];
   if (familiar && !plan.includes('neko') && Math.random() < .45) plan.push('neko');
-  if (visits) plan.unshift(visits >= 3 ? 'inu_suri' : 'inu_okaeri');
+  plan.unshift(visits >= 3 ? 'inu_suri' : visits ? 'inu_okaeri' : 'inu_nade');
   if (!plan.includes('neko')) plan = plan.filter(id => id !== 'akubi'); // あくびは、ねこがきた日だけ
   const wp = worldPlan(plan, weather, place, season); plan = inuPlan(wp.plan, weather); // ほんとうの月と、こよみと
   const coat = familiar && Math.random() < .65 ? familiar : pick(Object.keys(COATS));

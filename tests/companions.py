@@ -13,7 +13,14 @@ SCENARIOS = """() => {
     setSeason('haru');
     newDay();
     check(!day.plan.some(greeting) && !day.reunion, 'first visit');
-    day.plan = ['neko']; day.quiet = 5;
+    check(day.plan.includes('inu_nade'), 'first pet');
+    resetScene(); actionUntil = 0; lastInput = now + 100;
+    quiet = ph = evOfT('inu_nade'); day.plan = ['inu_nade'];
+    step();
+    check(!seen('inu_nade'), 'early pet');
+    for (let i=0; i<25; i++) step();
+    check(seen('inu_nade') && petPose().reach > .99 && dog.x < L.px, 'hand contact');
+    day.lines = []; day.plan = ['neko']; day.quiet = 5;
     newDay();
     check(!day.plan.some(greeting) && !day.reunion, 'unseen');
     day.coat = 'mike'; day.lines = ['neko']; day.quiet = 70; day.date = '2020-1-1';

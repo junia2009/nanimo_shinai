@@ -33,6 +33,11 @@ with sync_playwright() as pw:
         assert page.evaluate("mode==='memory' && ph===157 && day.done && cat.st==='sleep'")
         page.wait_for_function("memoryTime>.3")
         assert page.evaluate("ph===157 && quiet===157 && !$('say').classList.contains('on')")
+        page.tap('#memoryNear')
+        page.wait_for_function('nearProgress === 1', timeout=15000)
+        assert page.evaluate("nearView && ph===157 && $('memoryNear').textContent==='全景に戻る'")
+        page.tap('#memoryNear')
+        assert page.evaluate('!nearView')
         page.tap('#memorySound')
         assert page.evaluate("!sfx.on && $('snd').checked")
         page.tap('#memoryExit')
@@ -41,7 +46,11 @@ with sync_playwright() as pw:
           for(let i=0; i<16; i++){
             document.querySelectorAll('.revisit')[i].click();
             if (ph !== (i===0 ? 115 : 145) || place!==book.days[i].place || season!==book.days[i].season) throw Error('wrong scene');
-            draw(.05);
+            if (nearView || nearProgress) throw Error('zoom persisted');
+            if (i===4) day.plan = []; // 以前の縁側。犬は座布団の右側
+            setNear(true); nearProgress = 1; memoryTime = 3; draw(.05);
+            if (g.getTransform().a !== DPR) throw Error('camera not restored');
+            if (place === 'engawa' && i===4 && petPose()) throw Error('unreachable dog');
             $('memoryExit').click();
           }
         }""")

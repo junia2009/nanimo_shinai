@@ -7,6 +7,30 @@ const memoryMoving = new Set([
 ]);
 let memoryTime = 0, memoryChirp = 0, leaveMemory = null, memoryTimer;
 
+// 元の絵を拡大せず、人物の周りを同じキャンバスに描き直す。
+let nearView = false, nearProgress = 0, nearStart = 0;
+const stillCamera = matchMedia('(prefers-reduced-motion: reduce)');
+function setNear(on) {
+  nearView = on;
+  nearStart = memoryTime;
+  $('memoryNear').textContent = on ? '全景に戻る' : 'そばで見る';
+  $('memoryNear').setAttribute('aria-pressed', String(on));
+}
+$('memoryNear').addEventListener('click', () => {
+  setNear(!nearView);
+  showMemoryBar();
+});
+function memoryCamera(dt) {
+  nearProgress = stillCamera.matches ? Number(nearView) : clamp(nearProgress + (nearView ? dt : -dt)/1.9, 0, 1);
+  const k = ss(0, 1, nearProgress);
+  if (!k) return;
+  const right = place === 'engawa' && inuHome() > L.px;
+  const z = Math.min(W / ((right ? 340 : 240)*S), H / (235*S));
+  const x = L.px + (right ? 57 : 5)*S, y = L.py - 43*S;
+  g.translate(k*clamp(W*.5-z*x, W*(1-z), 0), k*clamp(H*.56-z*y, H*(1-z), 0));
+  g.scale(lerp(1,z,k), lerp(1,z,k));
+}
+
 function memoryButton(index) {
   return `<button class="revisit" data-page="${index}">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20Q6 12 15 8M7 14C2 4 15 6 20 2C20 13 15 19 7 14Z"/></svg>
@@ -65,7 +89,8 @@ function revisit(index, button) {
     gift: at >= 318 ? entry.gift : null};
   $('say').hidden = true;
   mode = 'memory';
-  memoryTime = 0;
+  memoryTime = nearProgress = 0;
+  setNear(false);
   memoryChirp = now + 3;
   quiet = ph = clamp(at, 0, DAY_END);
   openDone = true;
