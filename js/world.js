@@ -5,7 +5,7 @@ const MOON_P = 29.530589;
 const moonAge = (d = new Date()) => { const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 20); // その日の夜八時
   const x = (t - Date.UTC(2000, 0, 6, 18, 14)) / 864e5; return ((x % MOON_P) + MOON_P) % MOON_P; };
 const moonName = a => a < 1.5 || a > 28 ? 'shingetsu' : a < 5.5 ? 'mika' : a < 9.5 ? 'jougen' : a < 13.5 ? 'juusan' : a < 16 ? 'mangetsu' : a < 20 ? 'machi' : a < 24 ? 'kagen' : 'ariake';
-const MOON_RISE = {shingetsu: 1e9, mika: 158, jougen: 168, juusan: 180, mangetsu: 190, machi: 240, kagen: 320, ariake: 385}; // 欠けていく月は、夜おそくにのぼる
+const MOON_RISE = {shingetsu: 1e9, mika: 175, jougen: 168, juusan: 180, mangetsu: 190, machi: 240, kagen: 320, ariake: 385}; // 欠けていく月は、夜おそくにのぼる
 const moonRiseT = a => MOON_RISE[moonName(a)];
 const moonLit = a => (1 - Math.cos(a / MOON_P * Math.PI * 2)) / 2;
 const MOON_TXT = {
@@ -19,7 +19,9 @@ const MOON_TXT = {
 for (const e of ALL_EV) if (e.id === 'tsuki') e.dyn = d => d.moon != null ? MOON_TXT[moonName(d.moon)] || null : null; // まんげつの日は、季節のことばのまま
 
 function drawMoonDisc(x, y, r, age, col) {
-  const th = age / MOON_P * Math.PI * 2, c = Math.cos(th), lit = moonLit(age);
+  const th = age / MOON_P * Math.PI * 2, lit = moonLit(age);
+  // 新月前後の細い弧が小さな画面で消えないよう、中央に最低2pxを残す。
+  const c = Math.min(Math.cos(th), 1 - 2 / r);
   if (lit < .97) circ(x, y, r, 'rgba(200,205,235,.08)'); // かげの部分も、うっすら
   g.save(); g.translate(x, y); if (th > Math.PI) g.scale(-1, 1);
   g.fillStyle = col; g.beginPath(); g.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false);

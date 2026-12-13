@@ -45,6 +45,7 @@ const cat = {st: 'away', x: 0, v: 0, stir: 0}, bird = {st: 'away', t: 0, stir: 0
 const crab = {st: 'away', x: 0, stir: 0}, frog = {st: 'away', hop: 0, next: 0}, snail = {stir: 0}, rabbit = {st: 'away', x: 0, t: 0, stir: 0}, tanu = {peek: 1, stir: 0};
 let flyGlow = 0, tonboStir = 0, puffAt = 0, seaGlow = 0, furinStir = 0, akariGlow = 0;
 function resetScene() {
+  nextMoonCheck = 0;
   breeze.reset();
   // 画面が描き直される前に次の場所へ移っても、前の庭の石などを参照しない。
   cat.stir = bird.stir = frog.hop = crab.stir = 0;
@@ -434,7 +435,11 @@ function drawSky(dt, live, night) {
   // 太陽と月
   const sunT = clamp(ph / 175, 0, 1), sun = {x: W * lerp(L.sun[0], L.sun[1], sunT), y: lerp(H * .18, L.sun[2], sunT ** 1.6), c: ramp([[0, '#fff6d8'], [90, '#ffd48a'], [150, '#ff8a55']], ph), on: sunT < 1};
   const mA = day && day.moon != null ? day.moon : null, mT = mA != null ? moonRiseT(mA) : 180, lit = mA != null ? moonLit(mA) : 1;
-  const mt = ss(mT, mT + 100, ph), moon = {t: mt, x: W * lerp(L.moon[0], L.moon[1], mt), y: lerp(L.moon[2], H * .16, mt)};
+  // 三日月は夕日の側に。明け方の月も一日が終わる前に稜線を越える。
+  const west = mA != null && moonName(mA) === 'mika' && L.moon[0] > .5;
+  const mt = mT >= DAY_END ? 0 : ss(mT, Math.min(mT + 100, DAY_END), ph);
+  const moon = {t: mt, x: W * (west ? lerp(.16, .28, mt) : lerp(L.moon[0], L.moon[1], mt)),
+    y: lerp(L.moon[2], H * .16, mt), r: 26 * S * (season === 'aki' ? 1.25 : 1), age: mA ?? 14.8};
   daylight.update(sun,moon,lit);
   landscape.air(sun);
   daylight.sky();
@@ -442,10 +447,10 @@ function drawSky(dt, live, night) {
     halo.addColorStop(0, sun.c.replace('rgb', 'rgba').replace(')', ',.5)')); halo.addColorStop(1, 'rgba(255,200,150,0)');
     g.globalAlpha = 1 - Math.max(rain, overcastK() * .8) * .85; g.fillStyle = halo; g.fillRect(sun.x - sr * 4, sun.y - sr * 4, sr * 8, sr * 8); circ(sun.x, sun.y, sr, sun.c); g.globalAlpha = 1; }
   daylight.sunlight();
-  if (mt > 0) { const big = season === 'aki' ? 1.25 : 1, hazy = season === 'haru' ? 2 : 1, mr = 26 * S * big;
+  if (mt > 0) { const hazy = season === 'haru' ? 2 : 1, mr = moon.r;
     const mg = g.createRadialGradient(moon.x, moon.y, mr, moon.x, moon.y, mr * (5 + hazy * 1.2)); mg.addColorStop(0, `rgba(255,250,220,${(.22 + hazy * .04) * (.3 + .7 * lit)})`); mg.addColorStop(1, 'rgba(255,250,220,0)');
     g.fillStyle = mg; g.fillRect(moon.x - mr * 10, moon.y - mr * 10, mr * 20, mr * 20);
-    drawMoonDisc(moon.x, moon.y, mr, mA != null ? mA : 14.8, season === 'haru' ? '#f6ecd0' : '#fbf3d2'); }
+    drawMoonDisc(moon.x, moon.y, mr, moon.age, season === 'haru' ? '#f6ecd0' : '#fbf3d2'); }
   drawNiji(night);
   // 流れ星
   if (amb('nagare') && live && Math.random() < dt / 9) shoot.push({x: rnd(W * .2, W), y: rnd(0, H * .3), t: 0});
@@ -790,4 +795,5 @@ function draw(dt) {
   const vg = g.createRadialGradient(W / 2, H * .6, Math.min(W, H) * .3, W / 2, H * .6, Math.max(W, H) * .8);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(5,6,20,${.12 + night * .35})`);
   g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  return moon;
 }

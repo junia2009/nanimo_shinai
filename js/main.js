@@ -357,6 +357,40 @@ function recordEvent(e, action = false) {
   store();
 }
 const animalEvents = new Set(['neko','koneko','mimi','shippo','negoto','kezukuroi','meaatta','kotori','kamome','kani','usagi','kitsune','inu','tanuki','akubi','kaeru']);
+// 月の出は描画開始の時刻。山、木、雲も描いた後で、光っている側を確認する。
+const moonEvents = new Set(['tsuki', 'jugoya', 'tsukigasa', 'yozakura']);
+let nextMoonCheck = 0;
+const moonProbe = document.createElement('canvas').getContext('2d', {willReadFrequently:true});
+function moonVisible({x, y, r, age}) {
+  // 本画面の読み戻しを避け、月の周囲だけを等倍で調べる。
+  const R = Math.ceil(r * DPR), size = 2 * R + 6, mid = R + 3;
+  const left = Math.round(x*DPR) - mid, top = Math.round(y*DPR) - mid;
+  if (left < 0 || top < 0 || left + size > cv.width || top + size > cv.height) return false;
+  moonProbe.canvas.width = moonProbe.canvas.height = size;
+  moonProbe.drawImage(cv, left, top, size, size, 0, 0, size, size);
+  const data = moonProbe.getImageData(0, 0, size, size).data;
+  const side = age > MOON_P / 2 ? -1 : 1;
+  const light = (dx, dy) => data[4 * ((mid + dy) * size + mid + side * dx) + 1];
+  // 細い三日月でも拾えるよう、中央ではなく明るい弧とそのすぐ外の明るさを比べる。
+  let clear = 0;
+  for (let i = -4; i <= 4; i++) {
+    const dy = Math.round(R * i / 5);
+    const edge = Math.floor(Math.sqrt(R*R - dy*dy));
+    const rim = Math.max(light(edge, dy), light(edge-1, dy), light(edge-2, dy));
+    if (rim > 125 && rim - light(edge+2, dy) > 36) clear++;
+  }
+  return clear >= 8;
+}
+function checkMoonEvents(moon) {
+  if (moon.t < .04 || quiet < nextMoonCheck || now < actionUntil) return;
+  nextMoonCheck = quiet + .75;
+  const e = evList().find(e => moonEvents.has(e.id) && has(e.id) && !seen(e.id) && quiet >= evT(e)
+    && (e.id !== 'tsukigasa' || (since(e.id) >= 5 && moon.t > .4)));
+  if (e && moonVisible(moon)) {
+    recordEvent(e, true);
+    nextMoonCheck = quiet + 4;
+  }
+}
 // ---- ループ ----
 function frame(ms) {
   now = ms / 1000; const dt = Math.min(.1, now - (prevNow || now)); prevNow = now;
@@ -366,7 +400,7 @@ function frame(ms) {
     if (!day.done) quiet += dt * calm;
     ph = quiet;
     for (const e of evList()) if (quiet >= evT(e) && day.plan.includes(e.id) && !day.lines.includes(e.id)) {
-      if (e.id.startsWith('inu_') || !visibleEvent(e.id)) continue;
+      if (e.id.startsWith('inu_') || moonEvents.has(e.id) || !visibleEvent(e.id)) continue;
       recordEvent(e, animalEvents.has(e.id));
     }
     if (snapAt && quiet >= snapAt && calm > .99) { snapAt = 0; snap(); }
@@ -378,7 +412,8 @@ function frame(ms) {
     if (now - savedAt > 5) { savedAt = now; day.quiet = quiet; store(); }
   } else if (mode === 'title') { ph = lerp(ph, 0, Math.min(1, dt)); }
   sfx.tick();
-  draw(dt);
+  const moon = draw(dt);
+  if (mode === 'play' && day && !day.done) checkMoonEvents(moon);
   requestAnimationFrame(frame);
 }
 function saveProgress() {
