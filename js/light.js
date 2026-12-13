@@ -64,8 +64,9 @@ const daylight = (() => {
     g.fillStyle = sun.on ? '#fff9ce' : '#e4f2ff';
     for (let i=0; i<96; i++) {
       const t=hh(i+12), p=hh(i+92)*6.28;
-      const glint=.5+.5*Math.sin(time*2.5+p+t*15);
-      const drift=(hh(i+201)+hh(i+53)-1)*(23+85*t)+Math.sin(time+p)*6;
+      const wind = breeze.at(x,.3*t);
+      const glint=.5+.5*Math.sin(time*2.5+p+t*15+wind*2);
+      const drift=(hh(i+201)+hh(i+53)-1)*(23+85*t)+Math.sin(time+p)*6 + wind*t*14;
       g.globalAlpha=amount*(1-t*.46)*(.2+glint*.78);
       g.fillRect(x+(drift-6)*S,L.hz+H*.135*t,(5+19*t)*S*(.35+glint),(.9+t)*S);
     }

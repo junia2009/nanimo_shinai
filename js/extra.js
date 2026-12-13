@@ -158,8 +158,8 @@ function drawRain(dt, night) {
   const rain = Math.max(rainNow(), kitsuneAme()); if (rain <= .01) return;
   const lim = place === 'engawa' ? L.x0 - 30 * S : W, n = Math.round(W * H / 7000 * rain);
   g.strokeStyle = `rgba(${night > .5 ? '150,160,190' : '215,225,240'},${.4 * Math.min(1, rain * 1.5)})`; g.lineWidth = 1 * S; g.beginPath();
-  for (let i = 0; i < n; i++) { const yy = (hh(i * 2 + 1) + now * (1.5 + hh(i * 3) * .5)) % 1, y = yy * H * 1.1 - H * .05, x = hh(i) * W * 1.15 - yy * W * .12;
-    if (x > lim || y > L.ground(x) + 30 * S) continue; g.moveTo(x, y); g.lineTo(x - 2 * S, y + 15 * S); }
+  for (let i = 0; i < n; i++) { const yy = (hh(i * 2 + 1) + now * (1.5 + hh(i * 3) * .5)) % 1, y = yy * H * 1.1 - H * .05, base = hh(i) * W * 1.18 - W*.09, drift = clamp(breeze.at(base,.08)*.12 - .025,-.1,.1), x = base + yy * H * drift;
+    if (x > lim || y > L.ground(x) + 30 * S) continue; g.moveTo(x, y); g.lineTo(x + drift*15*S, y + 15*S); }
   g.stroke();
   g.strokeStyle = `rgba(230,236,250,${.45 * rain * (1 - night * .5)})`; g.lineWidth = .9 * S; // 波紋
   for (let i = 0; i < 18; i++) { const v = now * .9 + hh(i + 50), k = v % 1, c = Math.floor(v), x = hh(i * 7 + c * 13) * lim;

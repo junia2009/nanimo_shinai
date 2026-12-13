@@ -92,8 +92,8 @@ function drawMori(dt, live, night) {
     if (a > 0) {
       if (a > .4) shown('komorebi');
       daylight.shafts(a);
-      for (let i = 0; i < 16; i++) { const x = hh(i) * W, y = back + 14 * S + hh(i + 20) * (H - back - 24 * S), f = .6 + .4 * Math.sin(now * 1.3 + i * 2);
-        ell(x, y, (10 + hh(i + 4) * 10) * S, (3 + hh(i + 4) * 3) * S, `rgba(255,245,190,${.22 * a * f})`); } } }
+      for (let i = 0; i < 16; i++) { const x = hh(i) * W, y = back + 14 * S + hh(i + 20) * (H - back - 24 * S), wind = breeze.at(x,.33), f = .6 + .4 * Math.sin(now * 1.3 + i * 2 + wind*1.6);
+        ell(x + wind*10*S, y + wind*2*S, (10 + hh(i + 4) * 10) * S, (3 + hh(i + 4) * 3) * S, `rgba(255,245,190,${.22 * a * f})`); } } }
   // てまえの大きな木と枝
   const gt = L.ground(tr);
   g.fillStyle = bark; g.beginPath(); g.moveTo(tr - 30 * S, -10); g.lineTo(tr + 30 * S, -10); g.lineTo(tr + 34 * S, gt - 10 * S);

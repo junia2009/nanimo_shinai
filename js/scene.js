@@ -810,7 +810,10 @@ function draw(dt) {
   const night = ss(150, 260, ph), live = mode === 'play' || mode === 'memory';
   if (mode === 'memory') { g.save(); memoryCamera(dt); }
   const {sun, moon} = drawSky(dt, live, night);
+  const wet = afterRain.wetness();
+  afterRain.capture(wet);
   const sway = place === 'engawa' ? drawEngawa(dt, live, night) : place === 'umibe' ? drawUmibe(dt, live, night, sun, moon) : place === 'mori' ? drawMori(dt, live, night) : drawOka(dt, live, night);
+  afterRain.ground(wet,night);
   drawBehind(dt, live, night); // 人より奥にいるもの
   drawGroundLife(dt, live, night);
   drawAnimalsGround(dt, live, night);

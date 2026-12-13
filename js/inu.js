@@ -192,9 +192,12 @@ function stirDog() { dog.stir = 2.4; if (Math.random() < .3) sfx.tone(520, 420, 
 // ---- 柴犬をかく（左むき。face が 1 なら右むき） ----
 function shibaHead(hx, hy, c, o) {
   const pk = o.perk ? 2.4 * S : 0;
+  // 顔が左右どちらを向いても耳先は風下へ。耳を立てた瞬間には控えめに。
+  const wind = breeze.at(dog.x ?? L.px,.16);
+  const bend = clamp(wind,-1,1.25) * (o.perk ? .7 : 1.9) * (wind && g.getTransform().a < 0 ? -1 : 1);
   for (const [a, b, d] of [[-6, -4, -4], [1, 5, 7]]) { // ぴんと立った耳
-    g.fillStyle = c.fur; g.beginPath(); g.moveTo(hx + a * S, hy - 4 * S); g.lineTo(hx + (a + b) / 2 * S, hy - 13 * S - pk); g.lineTo(hx + d * S, hy - 4 * S); g.fill();
-    g.fillStyle = 'rgba(40,20,20,.22)'; g.beginPath(); g.moveTo(hx + (a + 1.4) * S, hy - 5 * S); g.lineTo(hx + (a + b) / 2 * S, hy - 10.5 * S - pk); g.lineTo(hx + (d - 1.4) * S, hy - 5 * S); g.fill(); }
+    g.fillStyle = c.fur; g.beginPath(); g.moveTo(hx + a * S, hy - 4 * S); g.lineTo(hx + ((a + b) / 2 + bend) * S, hy - 13 * S - pk); g.lineTo(hx + d * S, hy - 4 * S); g.fill();
+    g.fillStyle = 'rgba(40,20,20,.22)'; g.beginPath(); g.moveTo(hx + (a + 1.4) * S, hy - 5 * S); g.lineTo(hx + ((a + b) / 2 + bend) * S, hy - 10.5 * S - pk); g.lineTo(hx + (d - 1.4) * S, hy - 5 * S); g.fill(); }
   circ(hx, hy, 7.6 * S, c.fur);
   g.fillStyle = c.fur; g.beginPath(); g.moveTo(hx - 4 * S, hy - 3.4 * S); g.quadraticCurveTo(hx - 11 * S, hy - 1.6 * S, hx - 13.6 * S, hy + 1.6 * S);
   g.lineTo(hx - 12.4 * S, hy + 3.8 * S); g.quadraticCurveTo(hx - 6 * S, hy + 6.4 * S, hx + 1 * S, hy + 5 * S); g.fill();

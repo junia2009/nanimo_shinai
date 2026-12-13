@@ -321,7 +321,8 @@ const sfx = {
     if (!this.ctx) return;
     const t = this.ctx.currentTime, umi = place === 'umibe';
     this.sea.gain.setTargetAtTime(umi ? .05 + .12 * Math.max(0, Math.sin(now * .9 + .6)) + surgeNow() * .12 : 0, t, .25); // 波：よせては、かえす
-    this.wind.gain.setTargetAtTime(((umi ? .05 : place === 'mori' ? .07 : .12) + gust * .16 + windK() * .08) * (1 - fogK() * .5), t, .3);
+    const passing = stillCamera.matches ? gust : clamp(breeze.at(L.px),0,1);
+    this.wind.gain.setTargetAtTime(((umi ? .05 : place === 'mori' ? .07 : .12) + gust * .04 + passing * .12 + windK() * .08) * (1 - fogK() * .5), t, .3);
     this.rain.gain.setTargetAtTime(Math.max(rainNow(), kitsuneAme()) * .1, t, .5); // しとしと
     this.brook.gain.setTargetAtTime(place === 'mori' ? .045 + .02 * Math.sin(now * 1.7) + .01 * Math.sin(now * 4.3) : 0, t, .2); // せせらぎ
     if (mode === 'memory') {
