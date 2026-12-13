@@ -61,7 +61,7 @@ addW(['umibe'], NOWIN, V(30, 'fune', .45, 3, ['沖を、船がゆっくり通っ
 addW(ALLP, ALLS, V(92, 'chime', .45, 3, ['遠くで、夕方のチャイムが鳴った。', 'チャイムが鳴った。もう、夕方。'], ['遠くで、夕方のチャイムが鳴っていた。', 'チャイムが鳴って、もう夕方だった。']));
 addW(['mori', 'engawa'], ALLS, V(120, 'kane', .35, 4, ['ゴーン……遠くで、お寺の鐘。', '鐘の音が、ゆっくり広がっていく。'], ['遠くで、お寺の鐘が、ゴーンって鳴った。', '鐘の音が、ゆっくり広がっていった。']));
 addW(['engawa'], NOWIN, V(105, 'tofu', .3, 3, ['パープー。豆腐屋さんのラッパ。'], ['豆腐屋さんのラッパが、パープーって聞こえた。']));
-addW(['engawa', 'oka'], ['fuyu'], V(115, 'yakiimo', .35, 3, ['遠くから、焼き芋屋さんの声。', '「いしやーきいもー」って、聞こえる。'], ['遠くから、焼き芋屋さんの声が聞こえた。', '「いしやーきいもー」って、声がした。おなかがすいた。']));
+addW(['engawa', 'oka'], ['fuyu'], V(115, 'yakiimo', .35, 3, ['どこからか、焼き芋の甘いにおい。'], ['焼き芋のいいにおいがした。おなかがすいた。']));
 addW(['oka', 'umibe', 'engawa'], NOWIN, V(55, 'kamihikouki', .07, 6, ['どこからか、紙ひこうきが飛んできた。'], ['どこからか、紙ひこうきが飛んできた。']));
 
 // におい
@@ -198,7 +198,7 @@ function worldSound() {
   if (once('seiya')) for (let i = 0; i < 8; i++) sfx.tone(i % 2 ? 2600 : 3100, 2500, .25, .012, i * .14);
   if (once('negoto')) sfx.tone(700, 480, .14, .02, 0, 'triangle');
   if (once('kushami')) { sfx.tone(520, 180, .2, .04, .1, 'sawtooth'); }
-  if (place === 'oka' && trainOn() && now > wd.clackAt) { wd.clackAt = now + .6; sfx.tone(200, 120, .04, .012, 0, 'square'); sfx.tone(200, 120, .04, .01, .14, 'square'); }
+  if (place === 'oka' && drawnThisFrame.has('densha') && now > wd.clackAt) { wd.clackAt = now + .6; sfx.tone(200, 120, .04, .012, 0, 'square'); sfx.tone(200, 120, .04, .01, .14, 'square'); }
 }
 
 // 狐の嫁入り：晴れたまま、すこしだけ雨
@@ -210,22 +210,25 @@ function drawWorldSky(dt, live, night, sun, moon) {
   const oc = overcastK(); if (oc > .01) { const gr = g.createLinearGradient(0, 0, 0, H * .7); // くもり空：うすい雲のまく
     gr.addColorStop(0, `rgba(176,180,190,${.75 * oc * (1 - night * .5)})`); gr.addColorStop(1, `rgba(196,198,204,${.45 * oc * (1 - night * .5)})`); g.fillStyle = gr; g.fillRect(0, 0, W, H * .7); }
   if (amb('tenshi') && ph < 150) { const a = ss(0, 5, t('tenshi')) * (1 - ss(45, 60, t('tenshi'))) * (1 - night); // 天使のはしご
+    if (a > .4) shown('tenshi');
     if (a > 0) { const sx = W * .58, sy = H * .13;
       for (let i = -2; i <= 2; i++) { const an = Math.PI / 2 + i * .13 + Math.sin(now * .2 + i) * .01, d = H;
         g.fillStyle = `rgba(255,248,220,${.07 * a})`; g.beginPath(); g.moveTo(sx + i * 18 * S, sy); g.lineTo(sx + Math.cos(an - .03) * d, sy + Math.sin(an - .03) * d); g.lineTo(sx + Math.cos(an + .03) * d, sy + Math.sin(an + .03) * d); g.fill(); }
       const cc = `rgba(236,236,240,${.95 * a})`; ell(sx, sy, 90 * S, 22 * S, cc); circ(sx - 40 * S, sy - 12 * S, 26 * S, cc); circ(sx + 22 * S, sy - 18 * S, 32 * S, cc); } }
   if (amb('saiun') && sun.on) { const a = ss(0, 6, t('saiun')) * (1 - ss(50, 70, t('saiun'))); // 彩雲
+    if (a > .4) shown('saiun');
     if (a > 0) { const x = sun.x + 120 * S, y = sun.y - 34 * S, gr = g.createLinearGradient(x - 70 * S, y - 20 * S, x + 70 * S, y + 20 * S);
       [['#ffc0d8', 0], ['#fff0a0', .3], ['#b8f0d0', .55], ['#c0d0ff', .8], ['#f0c8ff', 1]].forEach(([c, o]) => gr.addColorStop(o, rgba(c, .75 * a)));
       g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, 72 * S, 15 * S, -.1, 0, 7); g.fill(); g.beginPath(); g.arc(x - 22 * S, y - 8 * S, 19 * S, 0, 7); g.fill(); g.beginPath(); g.arc(x + 18 * S, y - 10 * S, 23 * S, 0, 7); g.fill(); } }
   if (amb('higasa') && sun.on && ph < 120) { const a = ss(0, 6, t('higasa')) * (1 - ss(80, 110, t('higasa'))); // 日暈
+    if (a > .4) shown('higasa');
     if (a > 0) { g.lineWidth = 5 * S; g.strokeStyle = `rgba(255,190,170,${.2 * a})`; g.beginPath(); g.arc(sun.x, sun.y, 160 * S, 0, 7); g.stroke();
       g.lineWidth = 9 * S; g.strokeStyle = `rgba(235,240,255,${.16 * a})`; g.beginPath(); g.arc(sun.x, sun.y, 168 * S, 0, 7); g.stroke(); } }
   if (amb('niji2')) { const a = ss(0, 10, t('niji2')) * (1 - ss(150, 185, ph)), R = Math.min(Math.max(W, H * .75) * .8, H * .8) + 34 * S; // ふたつめの虹
+    if (a > .4 && drawnThisFrame.has('niji')) shown('niji2');
     g.lineWidth = 6 * S; ['#b98aff', '#7a7aff', '#6ab0ff', '#7ad67a', '#ffe36a', '#ffa65a', '#ff6a6a'].forEach((c, i) => {
       g.strokeStyle = rgba(c, .17 * a * (1 - night)); g.beginPath(); g.arc(W * .62, H * .9, R + i * 6 * S, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); }); }
   if (amb('tsukigasa') && moon.t > 0) { g.lineWidth = 7 * S; g.strokeStyle = `rgba(225,232,255,${.14 * moon.t * ss(0, 8, t('tsukigasa'))})`; g.beginPath(); g.arc(moon.x, moon.y, 78 * S, 0, 7); g.stroke(); }
-  if (amb('ryuuseigun') && live && Math.random() < dt / 1.6) shoot.push({x: rnd(W * .2, W), y: rnd(0, H * .3), t: 0}); // 流星群
   if (amb('shogatsu') && place !== 'mori' && ph < 160) { const a = ss(0, 4, t('shogatsu')) * (1 - ss(140, 160, ph)), x = W * .24 + Math.sin(now * .6) * 14 * S, y = H * .2 + Math.sin(now * .9) * 8 * S; // たこあげ
     g.globalAlpha = a; g.strokeStyle = 'rgba(80,70,70,.45)'; g.lineWidth = .8 * S; g.beginPath(); g.moveTo(x, y + 12 * S); g.quadraticCurveTo(x - 30 * S, y + 170 * S, -10 * S, H * .8); g.stroke();
     g.strokeStyle = day2(['#d84a3a', '#7a4050', '#2a1a24']); g.lineWidth = 2 * S; g.beginPath(); g.moveTo(x, y + 12 * S);
@@ -234,6 +237,7 @@ function drawWorldSky(dt, live, night, sun, moon) {
     circ(0, 0, 6 * S, day2(['#d84a3a', '#7a4050', '#2a1a24'])); g.restore(); g.globalAlpha = 1; }
   if (amb('kamihikouki')) { const k = t('kamihikouki') / 16; // 紙ひこうき
     if (k < 1) { const x = lerp(-.05, .74, k) * W, y = H * .36 + k * H * .2 + Math.sin(k * 9) * 12 * S;
+      if (inView(x, 12)) shown('kamihikouki');
       g.save(); g.translate(x, y); g.rotate(Math.cos(k * 9) * .18 + .15); g.fillStyle = day2(['#ffffff', '#d0c8d8', '#5a5c78']);
       g.beginPath(); g.moveTo(13 * S, 0); g.lineTo(-10 * S, -6 * S); g.lineTo(-7 * S, 0); g.lineTo(-10 * S, 4 * S); g.closePath(); g.fill();
       g.strokeStyle = 'rgba(120,120,140,.5)'; g.lineWidth = .7 * S; line(13 * S, 0, -7 * S, 0); g.restore(); } }
@@ -244,17 +248,20 @@ const ridge2 = x => H * .67 - Math.sin(x / W * 3.2 + 2) * 26 * S;
 const trainOn = () => amb('densha') && since('densha') < 230 && (since('densha') % 75) < 32;
 function drawFar(dt, live, night) {
   if (place === 'oka' && trainOn()) { const k = (since('densha') % 75) / 32, head = lerp(-110 * S, W + 20 * S, k); // 電車
+    if (inView(head, 28)) shown('densha');
     const body = day2(['#efe6cc', '#8a84a0', '#2a2c44']), stripe = day2(['#3a8a6a', '#3a4a58', '#141a26']), win = night > .3 ? `rgba(255,226,150,${.4 + night * .6})` : day2(['#9ab8d0', '#5a5a78', '#1a1c30']);
     for (let i = 0; i < 4; i++) { const x = head - i * 26 * S, y = ridge2(x) + 1 * S, sl = Math.atan2(ridge2(x + 5) - ridge2(x - 5), 10);
       g.save(); g.translate(x, y); g.rotate(sl); g.fillStyle = body; g.fillRect(-12 * S, -9 * S, 24 * S, 9 * S); g.fillStyle = stripe; g.fillRect(-12 * S, -3.4 * S, 24 * S, 1.6 * S);
       g.fillStyle = win; for (let j = 0; j < 3; j++) g.fillRect(-9 * S + j * 7 * S, -7.4 * S, 4.4 * S, 2.8 * S); g.restore(); } }
   if (place === 'umibe' && amb('fune')) { const k = since('fune') / 170; // 船
     if (k < 1) { const x = lerp(-.06, .66, k) * W, y = L.hz + 1 * S; g.globalAlpha = ss(0, .03, k) * (1 - ss(.9, 1, k));
+      if (inView(x, 20) && g.globalAlpha > .5) shown('fune');
       g.fillStyle = day2(['#3a4050', '#2a2a3a', '#0e1020']); g.beginPath(); g.moveTo(x - 18 * S, y - 5 * S); g.lineTo(x + 20 * S, y - 5 * S); g.lineTo(x + 15 * S, y); g.lineTo(x - 15 * S, y); g.fill();
       g.fillStyle = day2(['#f2f0ea', '#9a98b0', '#30324a']); g.fillRect(x - 9 * S, y - 10 * S, 14 * S, 5 * S); g.fillStyle = day2(['#c84a3a', '#6a3a48', '#201820']); g.fillRect(x - 5 * S, y - 14 * S, 3 * S, 4 * S);
       if (night > .2) for (const lx of [-6, -1, 3]) circ(x + lx * S, y - 8 * S, 1 * S, `rgba(255,220,150,${night})`); g.globalAlpha = 1; } }
   if (place === 'umibe' && has('greenflash') && sun0.on) { const top = sun0.y - 36 * S; // グリーンフラッシュ
     if (top > L.hz - 6 * S && top < L.hz + 1 * S) { const gl = g.createRadialGradient(sun0.x, L.hz - 1 * S, 0, sun0.x, L.hz - 1 * S, 16 * S); gl.addColorStop(0, 'rgba(140,255,170,.9)'); gl.addColorStop(1, 'rgba(140,255,170,0)');
+      shown('greenflash');
       g.fillStyle = gl; g.fillRect(sun0.x - 16 * S, L.hz - 17 * S, 32 * S, 17 * S); ell(sun0.x, L.hz - .5 * S, 7 * S, 1.6 * S, 'rgba(160,255,180,.95)'); } }
   if (amb('koinobori') && (place === 'oka' || place === 'engawa')) { const bx = place === 'oka' ? W * .1 : W * .06, by = place === 'oka' ? ridge2(W * .1) + 2 * S : H * .6, hp = place === 'oka' ? 56 * S : 96 * S, k = place === 'oka' ? .7 : 1; // こいのぼり
     g.strokeStyle = day2(['#9a7a5a', '#4a4048', '#1a1820']); g.lineWidth = 2 * S * k; line(bx, by, bx, by - hp); circ(bx, by - hp - 2 * S, 2.6 * S * k, day2(['#e8c050', '#6a5a50', '#1e1a20']));

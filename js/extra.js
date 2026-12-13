@@ -17,6 +17,7 @@ function stirMore() {
 function drawNiji(night) {
   if (!amb('niji')) return;
   const a = ss(0, 10, since('niji')) * (1 - ss(150, 185, ph)); if (a <= 0) return;
+  if (a > .4) shown('niji');
   const R = Math.min(Math.max(W, H * .75) * .8, H * .8), cx = W * .62, cy = H * .9;
   g.lineWidth = 6.5 * S;
   ['#ff6a6a', '#ffa65a', '#ffe36a', '#7ad67a', '#6ab0ff', '#7a7aff', '#b98aff'].forEach((c, i) => {
@@ -29,6 +30,7 @@ function drawRareSky(dt, night) {
     const k = since('hikoukigumo') / 45, a = 1 - ss(1, 1.7, k);
     if (a > 0) { const x0 = -.05 * W, xp = lerp(-.05, 1.05, Math.min(1, k)) * W, y0 = H * .16, sl = -.1;
       g.lineCap = 'butt';
+      if (a > .4 && xp > W * .06) shown('hikoukigumo');
       for (let i = 0; i < 40; i++) { const x1 = lerp(x0, xp, i / 40), x2 = lerp(x0, xp, (i + 1) / 40), age = (xp - x1) / W * 45;
         g.strokeStyle = `rgba(255,255,255,${a * .7 * clamp(1 - age / 70, 0, 1) * (1 - night * .6)})`; g.lineWidth = (2 + age * .3) * S;
         line(x1, y0 + (x1 - x0) * sl, x2, y0 + (x2 - x0) * sl); }
@@ -38,6 +40,7 @@ function drawRareSky(dt, night) {
   if (amb('fusen')) { // 赤い風船
     const k = since('fusen') / 55;
     if (k < 1) { const x = W * (.12 + .3 * k) + Math.sin(now * .8) * 12 * S, y = lerp(H * .66, -.06 * H, k), c = mix(FUSEN_C[day ? vix(day, RARE[1], 3) : 0], '#2a1a28', night * .7);
+      if (y < H*.39 && y > 14*S && inView(x, 12)) shown('fusen');
       g.strokeStyle = 'rgba(90,80,80,.6)'; g.lineWidth = 1 * S; g.beginPath(); g.moveTo(x, y + 13 * S);
       for (let i = 1; i <= 8; i++) g.lineTo(x + Math.sin(now * 2 + i * .7) * 2.5 * S, y + 13 * S + i * 4 * S); g.stroke();
       ell(x, y, 10.5 * S, 13 * S, c); circ(x - 3.5 * S, y - 5 * S, 2.8 * S, 'rgba(255,255,255,.45)');
@@ -46,6 +49,7 @@ function drawRareSky(dt, night) {
   if (amb('kikyu')) { // 気球
     const k = since('kikyu') / 80, a = (1 - ss(.92, 1, k)) * ss(0, .04, k) * (1 - ss(190, 225, ph));
     if (a > 0) { const x = lerp(-.06, 1.06, k) * W, y = H * (.27 + .015 * Math.sin(now * .3)), r = 13 * S;
+      if (a > .4 && inView(x, 14)) shown('kikyu');
       g.globalAlpha = a; g.save(); g.beginPath(); g.arc(x, y, r, Math.PI * .85, Math.PI * .15); g.lineTo(x + 4 * S, y + r * 1.55); g.lineTo(x - 4 * S, y + r * 1.55); g.closePath(); g.clip();
       for (let i = -3; i <= 3; i++) { g.fillStyle = mix(i % 2 ? '#f2c84a' : '#e0584a', '#1e1a2e', night * .8); g.fillRect(x + i * r * .3 - r * .15, y - r, r * .3, r * 3); }
       g.restore(); g.strokeStyle = mix('#5a4a3a', '#141018', night); g.lineWidth = .8 * S;
@@ -99,6 +103,7 @@ function drawBehind(dt, live, night) {
       if (u < 0 || u > 1) continue;
       const bx = W * (.28 + .16 * hh(cyc)) + off * 30 * S, x = bx + u * 54 * S, y = L.hz + 5 * S - Math.sin(u * Math.PI) * 24 * S, ang = -Math.cos(u * Math.PI) * .9;
       const c = ramp([[0, '#5a6a80'], [160, '#3a3a58'], [230, '#121630']], ph);
+      if (env > .25 && y < L.hz - 4*S) shown('iruka');
       g.globalAlpha = env; g.save(); g.translate(x, y); g.rotate(ang);
       ell(0, 0, 13 * S, 3.6 * S, c); g.fillStyle = c; g.beginPath(); g.moveTo(-2 * S, -3 * S); g.lineTo(2 * S, -8 * S); g.lineTo(4 * S, -2 * S); g.fill();
       g.beginPath(); g.moveTo(-12 * S, 0); g.lineTo(-17 * S, -4 * S); g.lineTo(-17 * S, 4 * S); g.fill(); g.restore();
@@ -140,6 +145,7 @@ function drawFront(dt, live, night) {
     if (env > 0) for (let i = 0; i < 12; i++) { const v = t * .07 + hh(i), life = v % 1, cyc = Math.floor(v);
       const x = W * (-.02 + life * .6) + Math.sin(now * .9 + i) * 20 * S, y = H * (.64 - life * .32) + (hh(i + cyc * 7) - .5) * H * .16 + Math.sin(now * 1.3 + i * 2) * 10 * S;
       const r = (4 + hh(i * 3 + cyc) * 8) * S, a = env * Math.sin(life * Math.PI) * (1 - night * .5);
+      if (a > .4 && inView(x, 10)) shown('shabon');
       g.lineWidth = 1 * S; g.strokeStyle = `rgba(255,255,255,${.55 * a})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
       g.strokeStyle = `rgba(255,150,220,${.35 * a})`; g.beginPath(); g.arc(x, y, r * .82, .4 + now, 1.6 + now); g.stroke();
       g.strokeStyle = `rgba(120,230,255,${.35 * a})`; g.beginPath(); g.arc(x, y, r * .82, 3.2 + now, 4.2 + now); g.stroke();

@@ -90,6 +90,7 @@ function drawMori(dt, live, night) {
   // 木もれ日
   if (amb('komorebi')) { const a = (1 - ss(70, 120, ph)) * (1 - rainNow()) * (mode === 'title' ? 1 : ss(5, 10, quiet));
     if (a > 0) {
+      if (a > .4) shown('komorebi');
       daylight.shafts(a);
       for (let i = 0; i < 16; i++) { const x = hh(i) * W, y = back + 14 * S + hh(i + 20) * (H - back - 24 * S), f = .6 + .4 * Math.sin(now * 1.3 + i * 2);
         ell(x, y, (10 + hh(i + 4) * 10) * S, (3 + hh(i + 4) * 3) * S, `rgba(255,245,190,${.22 * a * f})`); } } }
@@ -175,7 +176,7 @@ function drawMoriFront(dt, live, night) {
     ell(x - 2 * S, y - 3 * S, 1.6 * S, 4 * S, 'rgba(255,240,210,.35)', -.2); line(x, y - 7 * S, x, y + 8 * S); g.globalAlpha = 1; }
   // キツツキ：ときどき、コココココ
   if (amb('kitsutsuki')) { const a = (mode === 'title' ? 1 : ss(0, 3, since('kitsutsuki'))) * (1 - ss(140, 165, ph));
-    if (live && ph < 150 && now > kit.next) { kit.next = now + rnd(9, 18); kit.at = now; sfx.drum(); }
+    if (live && a > .45 && ph < 150 && now > kit.next) { kit.next = now + rnd(9, 18); kit.at = now; sfx.drum(); }
     if (a > 0) { const peck = now - kit.at < .7 ? Math.abs(Math.sin(now * 55)) * 3 * S : 0, x = tr + 31 * S, y = H * .48;
       g.globalAlpha = a; ell(x + 4 * S, y, 5 * S, 10 * S, '#2a2626'); ell(x + 5 * S, y + 2 * S, 3 * S, 6 * S, '#f0ece0');
       g.strokeStyle = '#2a2626'; g.lineWidth = 2 * S; line(x + 4 * S, y + 8 * S, x + 1 * S, y + 15 * S);

@@ -90,6 +90,8 @@ function enterDay(fresh) {
   quiet = ph = day.quiet; snapAt = 0; endAt = 0;
   makeClouds(day.weather === 'はれ' ? 5 : 9);
   resetScene();
+  // 前日の鳴き声の待ち時間を、新しい日に持ち越さない。
+  for (const key of Object.keys(sfx)) if (key.endsWith('At')) sfx[key] = 0;
   if (seen('neko')) cat.st = day.gift ? 'gone' : 'sleep';
   if (seen('kotori') || seen('kamome')) bird.st = 'perch';
 }
@@ -123,8 +125,9 @@ let actionUntil = 0;
 function sayAction(text, sec = 3.6) {
   actionUntil = now + Math.min(2.6, sec);
   say(text, sec);
+  $('say').classList.add('action');
 }
-function say(text, sec = 7) { const el = $('say'); el.textContent = text; el.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => el.classList.remove('on'), sec * 1000); }
+function say(text, sec = 7) { const el = $('say'); el.textContent = text; el.classList.remove('action'); el.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => el.classList.remove('on'), sec * 1000); }
 
 // ---- 絵日記 ----
 function diaryText(d) {
@@ -307,31 +310,75 @@ const sfx = {
     if (bird.st === 'perch' && now > this.chirpAt) { this.chirpAt = now + rnd(season === 'haru' ? 7 : 3, 10); this.song(); }
     if (amb('semi') && ph < 150 && now > this.semiAt) { this.semiAt = now + rnd(6, 11); this.semi(.02 * (1 - ss(100, 150, ph))); }
     if (amb('furin') && now > this.furinAt) { this.furinAt = now + rnd(5, 13); this.furin(); }
-    if (amb('fukurou') && now > this.owlAt) { this.owlAt = now + rnd(8, 15); this.hoot(); }
-    if (amb('tonbi') && ph < 160 && now > this.tonbiAt) { this.tonbiAt = now + rnd(14, 24); this.tonbi(); }
+    if (amb('fukurou') && visibleEvent('fukurou') && now > this.owlAt) { this.owlAt = now + rnd(8, 15); this.hoot(); }
+    if (drawnThisFrame.has('tonbi') && ph < 160 && now > this.tonbiAt) { this.tonbiAt = now + rnd(14, 24); this.tonbi(); }
     if (amb('higurashi') && ph < 190 && now > this.higuAt) { this.higuAt = now + rnd(7, 12); this.higurashi(); }
     if (amb('hibari') && ph < 150 && now > this.hibariAt) { this.hibariAt = now + rnd(4, 8); this.hibari(); }
-    if (amb('kiji') && since('kiji') < 70 && now > this.kijiAt) { this.kijiAt = now + rnd(10, 18); this.kiji(); }
+    if (drawnThisFrame.has('kiji') && now > this.kijiAt) { this.kijiAt = now + rnd(10, 18); this.kiji(); }
     if (amb('kakkou') && ph < 170 && now > this.kakkouAt) { this.kakkouAt = now + rnd(8, 14); this.kakkou(); }
     if (amb('kaerugassho') && now > this.geroAt) { this.geroAt = now + rnd(.15, .9); this.gero(); }
-    if (amb('mejiro') && ph < 160 && now > this.mejiroAt) { this.mejiroAt = now + rnd(4, 8); this.chi(); this.chi(5200); }
-    if (amb('chidori') && ph < 170 && now > this.chidoriAt) { this.chidoriAt = now + rnd(4, 9); this.chi(3600); this.tone(3500, 3100, .06, .02, .15); }
+    if (drawnThisFrame.has('mejiro') && ph < 160 && now > this.mejiroAt) { this.mejiroAt = now + rnd(4, 8); this.chi(); this.chi(5200); }
+    if (drawnThisFrame.has('chidori') && ph < 170 && now > this.chidoriAt) { this.chidoriAt = now + rnd(4, 9); this.chi(3600); this.tone(3500, 3100, .06, .02, .15); }
     if (amb('hototogisu') && ph < 200 && now > this.hotoAt) { this.hotoAt = now + rnd(10, 18); this.hototogisu(); }
     if (amb('aobazuku') && now > this.aobaAt) { this.aobaAt = now + rnd(3, 6); this.aobazuku(); }
     if (amb('kirigirisu') && ph < 150 && now > this.kiriAt) { this.kiriAt = now + rnd(3, 6); this.kirigirisu(); }
     if (amb('ushi') && ph < 140 && now > this.mooAt) { this.mooAt = now + rnd(18, 30); this.moo(); }
-    if (amb('tancho') && ph < 180 && now > this.tanchoAt) { this.tanchoAt = now + rnd(9, 16); this.koo(); }
+    if (drawnThisFrame.has('tancho') && ph < 180 && now > this.tanchoAt) { this.tanchoAt = now + rnd(9, 16); this.koo(); }
     if (amb('mitsubachi') && ph < 140 && now > this.beeAt) { this.beeAt = now + rnd(3, 7); this.buzz(); }
     const bugs = umi ? 0 : season === 'aki' ? (amb('mushi') ? 2.6 : night) : season === 'natsu' ? night : 0;
-    if (bugs > .3 && now > this.cricketAt) { this.cricketAt = now + rnd(.6, 2.2) / Math.min(2, bugs);
+    if (bugs > .3 && (now > this.cricketAt || (amb('mushi') && !seen('mushi')))) { this.cricketAt = now + rnd(.6, 2.2) / Math.min(2, bugs);
       const f = season === 'aki' ? rnd(3600, 4600) : 4300;
       for (let i = 0; i < 3; i++) this.tone(f, f * .99, .05, .012 * Math.min(1.6, bugs), i * .07); }
   }
 };
 
 // 飛来や移動は実時間で進む。予定時刻と、画面に姿が見えた時刻を分ける。
+const inView = (x, margin) => x >= margin*S && x <= W - margin*S;
+const drawnThisFrame = new Set();
+const shown = id => drawnThisFrame.add(id);
+// 予定だけでは出現が決まらないものは、描画側で合図する。
+const drawEvents = new Set([
+  'ageha', 'amagaeru', 'azarashi', 'batta', 'chidori', 'daisankaku', 'densha',
+  'fune', 'fusen', 'greenflash', 'hakubishin', 'hakucho', 'hanabi', 'hato',
+  'higasa', 'hikoukigumo', 'hotaru', 'inazuma', 'inoshishi', 'iruka', 'kamihikouki',
+  'kawasemi', 'kiji', 'kikyu', 'kiri', 'komorebi', 'koumori', 'kujira', 'kumokage',
+  'mejiro', 'mogura', 'momonga', 'mukudori', 'nagare', 'niji', 'niji2',
+  'niwasuzume', 'ryuuseigun', 'saiun', 'sakana', 'saru', 'shabon', 'shimaenaga',
+  'shirasagi', 'tancho', 'tenshi', 'tobiuo', 'tonbi', 'tonbo', 'tsubame',
+  'tsubamenosu', 'umigame', 'yadokari'
+]);
+const particlesInView = (list, kind) => list.some(f => (!kind || f.k === kind) &&
+  inView(f.x, 5) && f.y > 8*S && f.y < H - 4*S);
 function visibleEvent(id) {
+  if (drawEvents.has(id)) return drawnThisFrame.has(id);
+
   switch (id) {
+    case 'hoshi': case 'kumoma': return firstStarVisible();
+    case 'kumo': return season !== 'aki' || ss(5, 12, quiet) > .4;
+    case 'nyudo': return ss(0, 8, quiet) > .4;
+    case 'fukurou': return ss(0, 5, since(id)) > .45;
+    case 'kaze': case 'kazanari': return gust > .55;
+    case 'iki': return puffs.some(p => p.t > .15 && p.t < 1.7);
+    case 'yuyake': return place !== 'umibe' || day.weather === 'くもり' || drawnThisFrame.has(id);
+    case 'karasu': return crows.some(c => inView(c.x, 11));
+    case 'wataridori': return geese.some(c => inView(c.x, 10));
+    case 'shika': return deer.st === 'here';
+    case 'risu': return risu.st === 'sit';
+    case 'chou': return bfly.st === 'come' && bfly.a > .4 && inView(bfly.x, 8);
+    case 'wata': return particlesInView(fluff);
+    case 'sakura': return particlesInView(fall, 'petal');
+    case 'ochiba': return particlesInView(fall, 'leaf');
+    case 'kazahana': return !amb('yuki') && particlesInView(fall, 'snow');
+    case 'yuki': return particlesInView(fall, 'snow');
+    case 'akari': case 'yamori': case 'ga': return akariGlow > .45;
+    case 'yakouchu': return seaGlow > .3;
+    case 'oonami': return surgeNow() > .45;
+    case 'toudai': case 'ashiato': case 'kabuto': return ss(0, 4, since(id)) > .4;
+    case 'kitsutsuki': return now - kit.at < .7;
+    case 'ginga': return ss(350, 400, ph) > .4;
+    case 'fuyuboshi': return ss(350, 380, ph) > .4;
+    case 'kirehare': return fogK() < .65;
+    case 'kitsuneame': return kitsuneAme() > .15;
     case 'neko': case 'koneko': case 'mimi': case 'shippo': case 'negoto': case 'kezukuroi': case 'meaatta': return cat.st === 'sleep';
     case 'kotori': case 'kamome': return bird.st === 'perch';
     case 'kani': return crab.st !== 'away' && crab.x > 10*S;
@@ -349,7 +396,6 @@ function recordEvent(e, action = false) {
   day.lines.push(e.id);
   day.quiet = quiet;
   firstCheck(day, e.id);
-  if (e.id === 'kotori' || e.id === 'kamome') sfx.chirpAt = 0;
   const text = catText(day, e.id, sayOf(day, e));
   if (action) sayAction(text);
   else if (now >= actionUntil) say(text);
@@ -360,15 +406,26 @@ const animalEvents = new Set(['neko','koneko','mimi','shippo','negoto','kezukuro
 // 月の出は描画開始の時刻。山、木、雲も描いた後で、光っている側を確認する。
 const moonEvents = new Set(['tsuki', 'jugoya', 'tsukigasa', 'yozakura']);
 let nextMoonCheck = 0;
-const moonProbe = document.createElement('canvas').getContext('2d', {willReadFrequently:true});
+const skyProbe = document.createElement('canvas').getContext('2d', {willReadFrequently:true});
+// 雲に隠れた一番星は、見えるまで字幕を待つ。
+let nextStarCheck = 0;
+function firstStarVisible() {
+  if (quiet < nextStarCheck) return false;
+  nextStarCheck = quiet + .5;
+  const x = Math.round(W * .22 * DPR), y = Math.round(H * .2 * DPR);
+  const r = Math.max(1, Math.round(1.5*S*DPR));
+  skyProbe.canvas.width = skyProbe.canvas.height = 1;
+  skyProbe.drawImage(cv, x-r, y-r, 2*r, 2*r, 0, 0, 1, 1);
+  return skyProbe.getImageData(0,0,1,1).data[1] > 150;
+}
 function moonVisible({x, y, r, age}) {
   // 本画面の読み戻しを避け、月の周囲だけを等倍で調べる。
   const R = Math.ceil(r * DPR), size = 2 * R + 6, mid = R + 3;
   const left = Math.round(x*DPR) - mid, top = Math.round(y*DPR) - mid;
   if (left < 0 || top < 0 || left + size > cv.width || top + size > cv.height) return false;
-  moonProbe.canvas.width = moonProbe.canvas.height = size;
-  moonProbe.drawImage(cv, left, top, size, size, 0, 0, size, size);
-  const data = moonProbe.getImageData(0, 0, size, size).data;
+  skyProbe.canvas.width = skyProbe.canvas.height = size;
+  skyProbe.drawImage(cv, left, top, size, size, 0, 0, size, size);
+  const data = skyProbe.getImageData(0, 0, size, size).data;
   const side = age > MOON_P / 2 ? -1 : 1;
   const light = (dx, dy) => data[4 * ((mid + dy) * size + mid + side * dx) + 1];
   // 細い三日月でも拾えるよう、中央ではなく明るい弧とそのすぐ外の明るさを比べる。
@@ -399,10 +456,6 @@ function frame(ms) {
     const calm = ss(1.5, 3.5, now - lastInput);
     if (!day.done) quiet += dt * calm;
     ph = quiet;
-    for (const e of evList()) if (quiet >= evT(e) && day.plan.includes(e.id) && !day.lines.includes(e.id)) {
-      if (e.id.startsWith('inu_') || moonEvents.has(e.id) || !visibleEvent(e.id)) continue;
-      recordEvent(e, animalEvents.has(e.id));
-    }
     if (snapAt && quiet >= snapAt && calm > .99) { snapAt = 0; snap(); }
     if (!day.done && quiet >= DAY_END) {
       day.done = true; day.quiet = quiet; day.end = (seen('yume') ? 'そのまま、眠ってしまった。' : '') + pick(ENDS);
@@ -411,9 +464,18 @@ function frame(ms) {
     if (endAt && now > endAt) { endAt = 0; openDiary(true); }
     if (now - savedAt > 5) { savedAt = now; day.quiet = quiet; store(); }
   } else if (mode === 'title') { ph = lerp(ph, 0, Math.min(1, dt)); }
-  sfx.tick();
+  drawnThisFrame.clear();
   const moon = draw(dt);
-  if (mode === 'play' && day && !day.done) checkMoonEvents(moon);
+  sfx.tick();
+  if (mode === 'play' && day && !day.done) {
+    for (const e of evList()) {
+      const id = e.id;
+      if (!has(id) || seen(id) || id.startsWith('inu_') || moonEvents.has(id)) continue;
+      if (quiet < evT(e) || !visibleEvent(id)) continue;
+      recordEvent(e, animalEvents.has(id) || drawEvents.has(id));
+    }
+    checkMoonEvents(moon);
+  }
   requestAnimationFrame(frame);
 }
 function saveProgress() {

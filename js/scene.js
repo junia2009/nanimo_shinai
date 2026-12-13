@@ -45,7 +45,8 @@ const cat = {st: 'away', x: 0, v: 0, stir: 0}, bird = {st: 'away', t: 0, stir: 0
 const crab = {st: 'away', x: 0, stir: 0}, frog = {st: 'away', hop: 0, next: 0}, snail = {stir: 0}, rabbit = {st: 'away', x: 0, t: 0, stir: 0}, tanu = {peek: 1, stir: 0};
 let flyGlow = 0, tonboStir = 0, puffAt = 0, seaGlow = 0, furinStir = 0, akariGlow = 0;
 function resetScene() {
-  nextMoonCheck = 0;
+  nextMoonCheck = nextStarCheck = 0;
+  showerCount = 0;
   breeze.reset();
   // 画面が描き直される前に次の場所へ移っても、前の庭の石などを参照しない。
   cat.stir = bird.stir = frog.hop = crab.stir = 0;
@@ -314,6 +315,7 @@ function drawTonbo(dt, live) {
   for (const t of tonbo) {
     const x = L.tonbo[0] + t.bx * S + Math.sin(now * .37 + t.p) * 50 * S + Math.sin(now * 2.3 + t.p * 3) * 12 * S + tonboStir * 60 * S;
     const y = L.tonbo[1] + t.by * S + Math.sin(now * .5 + t.p * 2) * 25 * S - tonboStir * 40 * S;
+    if (tb > .45 && inView(x, 8)) shown('tonbo');
     g.globalAlpha = tb; g.strokeStyle = ramp([[0, '#d8432e'], [160, '#7a3a3a'], [230, '#2a1a22']], ph); g.lineWidth = 2.2 * S;
     line(x - 9 * S, y, x + 9 * S, y); circ(x - 10 * S, y, 2.2 * S, g.strokeStyle);
     const wf = .75 + Math.sin(now * 40 + t.p) * .25; g.globalAlpha = tb * .45;
@@ -412,6 +414,7 @@ function drawSnail(dt) {
 }
 
 // ---- 空 ----
+let showerCount = 0;
 function drawSky(dt, live, night) {
   const sky = g.createLinearGradient(0, 0, 0, H * .8);
   sky.addColorStop(0, ramp([[0, P.sky[0]], [70, '#6a9fd6'], [120, '#5a63a3'], [170, '#2c2f63'], [230, '#0f1433'], [300, '#080b22']], ph));
@@ -446,15 +449,23 @@ function drawSky(dt, live, night) {
   if (sun.on) { const sr = 36 * S, halo = g.createRadialGradient(sun.x, sun.y, sr * .5, sun.x, sun.y, sr * 4);
     halo.addColorStop(0, sun.c.replace('rgb', 'rgba').replace(')', ',.5)')); halo.addColorStop(1, 'rgba(255,200,150,0)');
     g.globalAlpha = 1 - Math.max(rain, overcastK() * .8) * .85; g.fillStyle = halo; g.fillRect(sun.x - sr * 4, sun.y - sr * 4, sr * 8, sr * 8); circ(sun.x, sun.y, sr, sun.c); g.globalAlpha = 1; }
+  if (place === 'umibe' && sun.on && Math.abs(sun.y-L.hz) < 35*S) shown('yuyake');
   daylight.sunlight();
   if (mt > 0) { const hazy = season === 'haru' ? 2 : 1, mr = moon.r;
     const mg = g.createRadialGradient(moon.x, moon.y, mr, moon.x, moon.y, mr * (5 + hazy * 1.2)); mg.addColorStop(0, `rgba(255,250,220,${(.22 + hazy * .04) * (.3 + .7 * lit)})`); mg.addColorStop(1, 'rgba(255,250,220,0)');
     g.fillStyle = mg; g.fillRect(moon.x - mr * 10, moon.y - mr * 10, mr * 20, mr * 20);
     drawMoonDisc(moon.x, moon.y, mr, moon.age, season === 'haru' ? '#f6ecd0' : '#fbf3d2'); }
   drawNiji(night);
-  // 流れ星
-  if (amb('nagare') && live && Math.random() < dt / 9) shoot.push({x: rnd(W * .2, W), y: rnd(0, H * .3), t: 0});
+  // 流星群と単独の流れ星を区別し、家の屋根や森の木を避ける。
+  const meteor = event => shoot.push({event, x: place === 'engawa' ? L.x0 * .8 : rnd(W*.25, W*.64),
+    y: rnd(H*.06, H*.25), t: 0});
+  if (live && amb('ryuuseigun') && Math.random() < dt / 1.6) meteor('ryuuseigun');
+  if (amb('nagare') && live && Math.random() < dt / 9) meteor('nagare');
   for (const s of shoot) { s.t += dt; const k = s.t / .9, x = s.x - k * 260 * S, y = s.y + k * 120 * S;
+    if (k < .65 && inView(x, 5) && y > 5*S) {
+      if (!s.counted && s.event === 'ryuuseigun') { showerCount++; s.counted = true; }
+      if (s.event === 'nagare' || showerCount >= 2) shown(s.event);
+    }
     const gr = g.createLinearGradient(x, y, x + 90 * S, y - 42 * S); gr.addColorStop(0, `rgba(255,255,240,${1 - k})`); gr.addColorStop(1, 'rgba(255,255,240,0)');
     g.strokeStyle = gr; g.lineWidth = 2 * S; line(x, y, x + 90 * S, y - 42 * S); }
   shoot = shoot.filter(s => s.t < .9);
@@ -464,6 +475,7 @@ function drawSky(dt, live, night) {
   for (const b of bursts) { b.t += dt;
     if (b.t < 1) { circ(b.x, lerp(b.y + 140 * S, b.y, b.t), 1.4 * S, `rgba(255,230,180,${.8 * (1 - b.t * .5)})`); continue; }
     if (!b.boom) { b.boom = true; sfx.boom(); }
+    if (b.t < 2.3) shown('hanabi');
     const k = b.t - 1, e = 1 - (1 - Math.min(1, k / 1.2)) ** 3; g.fillStyle = b.c; g.globalAlpha = Math.max(0, 1 - k / 2.2);
     for (let i = 0; i < b.n; i++) { const an = i / b.n * Math.PI * 2; g.beginPath(); g.arc(b.x + Math.cos(an) * b.r * e, b.y + Math.sin(an) * b.r * e + k * k * 8 * S, 1.6 * S, 0, 7); g.fill(); }
     g.globalAlpha = 1; }
@@ -757,6 +769,7 @@ function drawFalling(dt, live, night) {
   if (flyGlow > .01 && L.ffMax > 0) { if (flies.length < 26) flies.push({b: Math.random() * W, p: Math.random() * 9, s: rnd(.3, .9), x: 0, y: 0});
     for (const f of flies) { f.x = (f.b + Math.sin(now * .2 * f.s + f.p) * 80 * S + now * 6 * f.s) % L.ffMax; f.y = L.field(f.x) - 20 * S - (Math.sin(now * .5 * f.s + f.p * 2) + 1) * 40 * S;
       const a = flyGlow * Math.max(0, Math.sin(now * 1.3 * f.s + f.p)); if (a < .02) continue;
+      if (a > .32 && inView(f.x, 4)) shown('hotaru');
       circ(f.x, f.y, 9 * S, `rgba(210,255,120,${a * .15})`); circ(f.x, f.y, 2 * S, `rgba(235,255,170,${a})`); } }
 }
 

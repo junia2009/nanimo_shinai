@@ -24,6 +24,7 @@ function wingBird(x, y, w, flap, c, lw = 2) {
 function drawSkyLife(dt, live, night) {
   // 夏の大三角
   const tri = amb('daisankaku') ? ss(350, 380, ph) : 0;
+  if (tri > .35) shown('daisankaku');
   if (tri > 0) { const st = [[.62, .12, '#eaf2ff'], [.78, .2, '#f6f2ff'], [.57, .33, '#fff6e6']].map(([x, y, c]) => [W * x, H * y, c]);
     g.strokeStyle = `rgba(200,210,255,${.12 * tri})`; g.lineWidth = 1 * S; g.beginPath(); st.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.stroke();
     for (const [x, y, c] of st) { const tw = .8 + .2 * Math.sin(now * 2.2 + x); circ(x, y, 8 * S, `rgba(255,255,240,${.1 * tri})`); circ(x, y, 2.6 * S * tw, rgba(c, tri)); } }
@@ -31,17 +32,20 @@ function drawSkyLife(dt, live, night) {
   if (amb('inazuma') && ph > 125 && ph < 215) {
     if (live && now > flashNext) { flashNext = now + rnd(6, 13); flashAt = now; sfx.rumble(); }
     const t = now - flashAt, f = t < 0 ? 0 : Math.exp(-t * 7) + (t > .18 ? Math.exp(-(t - .18) * 9) * .7 : 0);
+    if (f > .35) shown('inazuma');
     if (f > .02) { const bx = W * .14, by = (place === 'umibe' ? L.hz : H * .6) - 130 * S, gr = g.createRadialGradient(bx, by, 0, bx, by, 220 * S);
       gr.addColorStop(0, `rgba(255,250,235,${.6 * f})`); gr.addColorStop(1, 'rgba(255,250,235,0)'); g.fillStyle = gr; g.fillRect(bx - 220 * S, by - 220 * S, 440 * S, 440 * S);
       g.fillStyle = `rgba(230,235,255,${.06 * f})`; g.fillRect(0, 0, W, H); } }
   // トンビ：わをかく
   if (amb('tonbi')) { const a = ss(0, 4, since('tonbi')) * (1 - ss(150, 175, ph));
+    if (a > .45) shown('tonbi');
     if (a > 0) { g.globalAlpha = a; const an = now * .22, x = W * .6 + Math.cos(an) * 90 * S, y = H * .18 + Math.sin(an) * 26 * S, c = ramp([[0, '#5a4a40'], [160, '#2a2230']], ph);
       wingBird(x, y, 20 * S, Math.sin(now * .9) * 1.5 * S, c, 3); g.fillStyle = c; g.beginPath(); g.moveTo(x - 2 * S, y); g.lineTo(x + 2 * S, y); g.lineTo(x + 3 * S, y + 7 * S); g.lineTo(x - 3 * S, y + 7 * S); g.fill();
       g.globalAlpha = 1; } }
   // ムクドリの大群：ひとつのいきものみたいに、うねる
   if (amb('mukudori')) { const k = since('mukudori') / 55, a = ss(0, .08, k) * (1 - ss(.9, 1, k));
     if (a > 0 && k < 1) { const cx = lerp(1.2, -.2, k) * W, cy = H * .26 + Math.sin(now * .4) * 20 * S, R = 80 * S * (1 + .25 * Math.sin(now * .7));
+      if (a > .4 && inView(cx, 5)) shown('mukudori');
       g.fillStyle = rgba('#241e2a', .85 * a);
       for (let i = 0; i < 90; i++) { const p = hh(i) * 6.3, q = hh(i + 200), an = p + now * (.5 + q * .5) * (i % 2 ? 1 : -1);
         const x = cx + Math.cos(an) * R * (.3 + q * .7) * (1 + .4 * Math.sin(now * .6 + q * 3)), y = cy + Math.sin(an * 1.3) * R * .4 * (.4 + q * .6);
@@ -51,6 +55,7 @@ function drawSkyLife(dt, live, night) {
   if (amb('hakucho')) { const k = since('hakucho') / 45;
     if (k > 0 && k < 1) { const c = ramp([[0, '#ffffff'], [160, '#c8c4dc'], [230, '#6a6e90']], ph);
       for (let i = 0; i < 5; i++) { const d = Math.abs(i - 2), x = lerp(-.15, 1.15, k) * W - d * 34 * S, y = H * .2 + (i - 2) * 12 * S, f = Math.sin(now * 3 + i) * 5 * S;
+        if (inView(x, 14)) shown('hakucho');
         wingBird(x, y, 15 * S, f, c, 3); g.strokeStyle = c; g.lineWidth = 2.4 * S; line(x, y - 1 * S, x + 14 * S, y - 3 * S); circ(x + 15 * S, y - 3 * S, 1.8 * S, c); } } }
 }
 
@@ -58,11 +63,13 @@ function drawSkyLife(dt, live, night) {
 function drawGroundLife(dt, live, night) {
   // 雲のかげ：地面をすべっていく
   if (amb('kumokage') && place !== 'engawa') { const a = (1 - ss(80, 120, ph)) * ss(0, 4, since('kumokage'));
+    if (a > .35) shown('kumokage');
     if (a > 0) { g.save(); g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, place === 'mori' ? L.back : L.ground(x)); g.lineTo(W, H); g.clip();
       for (const off of [0, .9]) { const x = ((since('kumokage') / 50 + off) % 1.8 - .4) * W; ell(x, H * .88, W * .3, H * .12, `rgba(20,30,50,${.13 * a})`); }
       g.restore(); } }
   // 夜の霧（もり）
   if (amb('kiri')) { const f = ss(0, 15, since('kiri'));
+    if (f > .3) shown('kiri');
     for (let i = 0; i < 6; i++) { const y = L.back - 30 * S + i * 26 * S, sp = (6 + i * 3) * S, x0 = (now * sp + hh(i) * W) % (W * .8);
       for (let k = -1; k < 3; k++) ell(x0 + k * W * .8, y, W * .3, 14 * S, `rgba(200,206,225,${.09 * f})`); } }
   if (place === 'mori') drawStream(dt, live, night);
@@ -100,6 +107,7 @@ function drawGroundLife(dt, live, night) {
   // ヤドカリ（うみべ）
   if (amb('yadokari')) { yado.stir = Math.max(0, yado.stir - dt);
     const x = lerp(L.px - 330 * S, L.px - 100 * S, ss(0, 160, since('yadokari'))), y = L.ground(x) + 26 * S, walk = yado.stir <= 0 && since('yadokari') < 160;
+    if (inView(x, 9)) shown('yadokari');
     const sh = ramp([[0, '#e8b48a'], [160, '#7a6070'], [230, '#2a2638']], ph), leg = ramp([[0, '#d0604a'], [230, '#2a1a24']], ph);
     if (yado.stir <= 0) { g.strokeStyle = leg; g.lineWidth = 1.2 * S; const st = walk ? Math.sin(now * 10) * 1.5 * S : 0;
       for (const d of [-1, 0, 1]) line(x + 6 * S, y - 3 * S, x + 11 * S + d * 3 * S + st * d, y);
@@ -109,6 +117,7 @@ function drawGroundLife(dt, live, night) {
   // 庭のすずめ（えんがわ）
   if (amb('niwasuzume') && ph < 170) { suzu.stir = Math.max(0, suzu.stir - dt);
     const a = ss(0, 3, since('niwasuzume')) * (1 - ss(150, 170, ph)), up = Math.sin(Math.min(1, suzu.stir / 1.6) * Math.PI) * 50 * S;
+    if (a > .45) shown('niwasuzume');
     g.globalAlpha = a;
     for (let i = 0; i < 3; i++) { const t = now * .6 + i * 2.1, hop = Math.max(0, Math.sin(t * 3)) > .9 ? 4 * S : 0, peck = Math.sin(t * 1.7) > .6;
       const x = L.x0 - 150 * S + i * 34 * S + Math.sin(t * .4) * 14 * S, y = L.gy + 70 * S + i * 10 * S - hop - up * (1 - i * .2);
@@ -130,6 +139,7 @@ function drawStream(dt, live, night) {
   if (amb('sakana') && ph < 200) { const t = since('sakana'), cyc = Math.floor(t / 9), u = (t - cyc * 9) / .9;
     const b = brook(.35 + .4 * hh(cyc)), sx = b.x + (hh(cyc + 5) - .5) * b.w;
     if (u >= 0 && u < 1) { const x = sx + u * 20 * S, y = b.y - Math.sin(u * Math.PI) * 20 * S;
+      if (u > .1 && u < .9) shown('sakana');
       g.save(); g.translate(x, y); g.rotate(-Math.cos(u * Math.PI) * .9); ell(0, 0, 6 * S, 2.2 * S, ramp([[0, '#c8d4dc'], [230, '#3a4060']], ph));
       g.fillStyle = g.fillStyle; g.beginPath(); g.moveTo(-5 * S, 0); g.lineTo(-9 * S, -3 * S); g.lineTo(-9 * S, 3 * S); g.fill(); g.restore(); }
     for (const [ox, k0] of [[0, 0], [20, 1]]) { const k = (u - k0) / 1.6; if (k > 0 && k < 1) { g.strokeStyle = `rgba(255,255,255,${.6 * (1 - k)})`; g.lineWidth = 1 * S;
@@ -149,6 +159,7 @@ function drawStream(dt, live, night) {
     else if (t < 10) { x = px; y = py; fly = false; }
     else if (t < 12) { const k = (t - 10) / 2, b = brook(.5 - k * .45); x = lerp(px, b.x, k); y = lerp(py, b.y - 10 * S, k); }
     if (x !== undefined) { const c = ramp([[0, '#2a9ad8'], [160, '#2a4a70'], [230, '#0c1630']], ph), o = ramp([[0, '#e8803a'], [230, '#2a1a20']], ph);
+      if (fly && y < H - 10*S && inView(x, 10)) shown('kawasemi');
       if (!fly) { ell(px + 2 * S, py + 10 * S, 9 * S, 4 * S, ramp([[0, '#8a8476'], [230, '#16161e']], ph)); }
       ell(x, y, 6 * S, 4 * S, c); ell(x + 1 * S, y + 1.5 * S, 4 * S, 2.4 * S, o); circ(x - 5 * S, y - 3 * S, 3.4 * S, c);
       g.fillStyle = '#2a2020'; g.beginPath(); g.moveTo(x - 8 * S, y - 4 * S); g.lineTo(x - 15 * S, y - 3 * S); g.lineTo(x - 8 * S, y - 2 * S); g.fill();
@@ -188,6 +199,7 @@ function drawFrontLife(dt, live, night) {
       for (let i = 0; i < 2; i++) { const u = (now * .11 + i * .47) % 1, base = place === 'umibe' ? L.hz - 30 * S : place === 'engawa' ? H * .5 : H * .56;
         const x = lerp(-60, W + 60, u), y = base + Math.sin(u * Math.PI * 2 + i * 2) * H * .09, f = Math.sin(now * 14 + i) * 4 * S, dy = Math.cos(u * Math.PI * 2 + i * 2);
         if (place === 'engawa' && x > L.x0 - 40 * S) continue; // 家のなかは、とばない
+        if (a > .45 && inView(x, 12)) shown('tsubame');
         g.save(); g.translate(x, y); g.rotate(-dy * .35);
         g.strokeStyle = c; g.lineWidth = 2.2 * S; g.beginPath(); g.moveTo(-12 * S, -6 * S - f); g.quadraticCurveTo(-4 * S, -2 * S, 0, 0); g.quadraticCurveTo(-4 * S, 2 * S, -12 * S, 6 * S + f); g.stroke();
         ell(0, 0, 6 * S, 2 * S, c); g.lineWidth = 1.2 * S; line(-5 * S, 0, -12 * S, -2.5 * S); line(-5 * S, 0, -12 * S, 2.5 * S); circ(5 * S, 0, 2 * S, c);
@@ -195,6 +207,7 @@ function drawFrontLife(dt, live, night) {
       g.globalAlpha = 1; } }
   // コウモリ：夕方、ひらひら
   if (amb('koumori')) { const a = ss(0, 4, since('koumori')) * (1 - ss(235, 260, ph));
+    if (a > .45) shown('koumori');
     if (a > 0) { g.globalAlpha = a; const c = ramp([[0, '#2a2230'], [230, '#0a0810']], ph);
       for (let i = 0; i < 3; i++) { const x = W * (.35 + .3 * Math.sin(now * .37 + i * 2)) + Math.sin(now * 2.9 + i * 3) * 30 * S, y = H * (.3 + .08 * Math.sin(now * .53 + i)) + Math.sin(now * 3.7 + i) * 16 * S;
         if (place === 'engawa' && x > L.x0 - 40 * S) continue;

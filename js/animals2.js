@@ -18,6 +18,7 @@ function drawAnimals3(dt, live, night) {
 // ---- アゲハチョウ ----
 function drawAgeha(night) {
   const a = ss(0, 3, since('ageha')) * (1 - ss(140, 170, ph)); if (a <= 0) return;
+  if (a > .45) shown('ageha');
   const [cx, cy] = place === 'mori' ? [W * .4, H * .62] : place === 'oka' ? [L.bfly[0] + 90 * S, L.bfly[1] - 30 * S] : L.bfly;
   const x = cx + Math.sin(now * .5) * 70 * S + Math.sin(now * 1.7) * 15 * S, y = cy + Math.sin(now * .8) * 30 * S, w = Math.abs(Math.sin(now * 8)) * .8 + .2;
   const blk = mix('#1e1a1a', '#0a0a10', night), yel = mix('#f2d250', '#2a2630', night * .8);
@@ -31,6 +32,7 @@ function drawAgeha(night) {
 // ---- シマエナガ：枝にならぶ、まんまる ----
 function drawShimaenaga() {
   const a = ss(0, 3, since('shimaenaga')) * (1 - ss(155, 175, ph)); if (a <= 0) return;
+  if (a > .45) shown('shimaenaga');
   let br;
   if (place === 'mori') { const tr = L.trunk, by = L.branchY; br = u => qpt([tr - 20 * S, by - 9 * S], [tr - 90 * S, by - 6 * S], [tr - 184 * S, by - 17 * S], u); }
   else { const s = S; br = u => qpt([L.tx, L.ty - 140 * s], [L.tx - 60 * s, L.ty - 160 * s], [L.tx - 110 * s, L.ty - 175 * s], u); }
@@ -53,6 +55,7 @@ function oka3(dt, live, night) {
     line(x - 10 * k, y - 8 * k, x - 12 * k + Math.sin(now * 2 + ph0) * 2 * k, y - 3 * k); }
   // タンチョウ：雪の上でおどる
   if (amb('tancho') && ph < 200) { const a = ss(0, 4, since('tancho')) * (1 - ss(180, 200, ph));
+    if (a > .45) shown('tancho');
     g.globalAlpha = a;
     [[.12, 1, 0], [.21, -1, 1.7]].forEach(([fx, d, p0]) => { const x = W * fx, ph1 = (now * .6 + p0) % 6, open = ss(0, .6, ph1) * (1 - ss(2, 2.6, ph1)), jump = Math.sin(Math.min(1, ph1 / 2.6) * Math.PI) * 8 * S * open;
       const y = hill(x) + 8 * S - jump, wht = day2(['#ffffff', '#b8b4cc', '#5a5e80']), blk = day2(['#1e1e22', '#141420', '#0a0a12']);
@@ -70,6 +73,7 @@ function engawa3(dt, live, night) {
   // ツバメの巣：親がくると、ヒナが口をあける
   if (amb('tsubamenosu') && ph < 170) { const nx = L.x0 + 92 * S, ny = L.ey + 14 * S, t = since('tsubamenosu') % 14, mud = day2(['#9a7a5a', '#4a3e44', '#16141c']);
     const visit = t > 1.5 && t < 3.2, c = day2(['#1e2840', '#141828', '#0a0c16']), a = 1 - ss(150, 170, ph);
+    if (visit && a > .4) shown('tsubamenosu');
     g.globalAlpha = a;
     for (let i = 0; i < 4; i++) { const hx = nx - 9 * S + i * 6 * S, hy = ny - 6 * S + Math.sin(now * 3 + i) * .8 * S - (visit ? 3 * S : 0);
       circ(hx, hy, 3.4 * S, day2(['#4a4040', '#2a2630', '#0e0c14'])); const op = visit ? 3.5 * S : .8 * S;
@@ -93,6 +97,7 @@ function engawa3(dt, live, night) {
     g.globalAlpha = 1; }
   // 生垣の上の、ハクビシン
   if (amb('hakubishin')) { const k = since('hakubishin') / 45, x = lerp(-50 * S, L.x0 - 60 * S, Math.min(1, k)), y = H * .572, a = 1 - ss(1, 1.1, k);
+    if (a > .45 && inView(x, 20)) shown('hakubishin');
     if (a > 0) { const fur = day2(['#6a6066', '#4a4656', '#2e2c3c']), st = Math.sin(now * 5) * 2 * S;
       g.globalAlpha = a; g.strokeStyle = fur; g.lineWidth = 2.4 * S; for (const [lx, d] of [[-8, 1], [-4, -1], [6, -1], [10, 1]]) line(x + lx * S, y - 6 * S, x + lx * S + st * d, y);
       g.lineWidth = 4 * S; g.beginPath(); g.moveTo(x - 12 * S, y - 9 * S); g.quadraticCurveTo(x - 30 * S, y - 10 * S, x - 38 * S, y - 2 * S); g.stroke();
@@ -105,11 +110,13 @@ function umibe3(dt, live, night) {
   // トビウオ
   if (amb('tobiuo') && ph < 170) { const t = since('tobiuo'), cyc = Math.floor(t / 8), u = (t - cyc * 8) / 2.4;
     if (t < 80 && u < 1) { const x = W * (.15 + .4 * hh(cyc + 2)) + u * 150 * S, base = L.hz + (L.shore(x) - L.hz) * .3, y = base - Math.sin(u * Math.PI) * 12 * S, c = day2(['#7a9ab8', '#4a5070', '#141a30']);
+      if (u > .1 && u < .9 && inView(x, 7)) shown('tobiuo');
       ell(x, y, 6 * S, 1.8 * S, c); g.fillStyle = rgba('#d8eaf8', .7 - night * .4); g.beginPath(); g.moveTo(x + 1 * S, y); g.lineTo(x - 4 * S, y - 6 * S); g.lineTo(x - 5 * S, y); g.lineTo(x - 4 * S, y + 5 * S); g.fill();
       for (const sx of [W * (.15 + .4 * hh(cyc + 2)), W * (.15 + .4 * hh(cyc + 2)) + 150 * S]) { const sp = 1 - Math.min(1, Math.abs(x - sx) / (12 * S)); if (sp > 0) circ(sx, base, 3 * S * sp, `rgba(255,255,255,${.6 * sp})`); } } }
   // ウミガメの子どもたち：夜、海へ
   if (amb('umigame')) for (let i = 0; i < 6; i++) { const k = ss(0, 70, since('umigame') - i * 3), x0 = W * (.12 + .06 * i) + hh(i) * 20 * S;
     const x = x0 + Math.sin(i + k * 3) * 6 * S, y = lerp(H * .97, L.shore(x) + 10 * S, k), a = ss(0, .05, k) * (1 - ss(.95, 1, k));
+    if (a > .5) shown('umigame');
     if (a <= 0) continue; const c = day2(['#5a6a5a', '#4a5468', '#3a4660']), fl = Math.sin(now * 6 + i) * 1.5 * S;
     g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = 1.4 * S; line(x - 4 * S, y - 1 * S, x - 6 * S, y - 3 * S + fl); line(x + 4 * S, y - 1 * S, x + 6 * S, y - 3 * S - fl);
     ell(x, y, 4.4 * S, 3.4 * S, c); circ(x, y - 4.4 * S, 1.8 * S, c); g.globalAlpha = 1; }
@@ -124,6 +131,7 @@ function mori3(dt, live, night) {
     g.strokeStyle = day2(['#3a4a28', '#22281e', '#0a0e0c']); g.lineWidth = .8 * S; line(x - 3 * S, y - 5 * S, x - 3 * S, y); line(x + 3 * S, y - 5 * S, x + 3 * S, y); }
   // 白いサギ：小川に立つ
   if (amb('shirasagi') && ph < 185) { const b = brook(.28), x = b.x + b.w * .2, y = b.y + 2 * S, t = since('shirasagi'), a = ss(0, 3, t) * (1 - ss(165, 185, ph));
+    if (a > .45) shown('shirasagi');
     const strike = sagiS.stir > 0 ? 0 : ss(0, .2, t % 9) * (1 - ss(.7, 1, t % 9)), wht = day2(['#ffffff', '#b8b4cc', '#5a5e80']);
     g.globalAlpha = a; g.strokeStyle = '#2a2420'; g.lineWidth = 1.2 * S; line(x - 1 * S, y - 16 * S, x - 1 * S, y); line(x + 2 * S, y - 16 * S, x + 2 * S, y);
     ell(x, y - 20 * S, 7 * S, 5 * S, wht, -.3);
@@ -134,6 +142,7 @@ function mori3(dt, live, night) {
   // イノシシの親子
   if (amb('inoshishi')) { const k = since('inoshishi') / 38;
     if (k > 0 && k < 1) { const x0 = lerp(-90 * S, W + 120 * S, k), y = L.back + 30 * S;
+      if (inView(x0, 50)) shown('inoshishi');
       const boar = day2(['#5a4636', '#3a3036', '#14121a']), piglet = day2(['#a07a50', '#5a4a46', '#1e1a20']), lite = day2(['#d8c09a', '#7a6a70', '#2e2a36']);
       for (let i = -1; i < 3; i++) { const mom = i < 0, x = mom ? x0 : x0 - 34 * S - i * 20 * S, s = mom ? 1 : .45, st = Math.sin(now * (mom ? 7 : 12) + i) * 2.5 * S * s, c = mom ? boar : piglet;
         g.strokeStyle = c; g.lineWidth = 2.4 * S * s; for (const [lx, d] of [[-9, 1], [-5, -1], [6, -1], [10, 1]]) line(x + lx * S * s, y - 6 * S * s, x + lx * S * s + st * d, y);
@@ -143,6 +152,7 @@ function mori3(dt, live, night) {
         if (!mom) { g.strokeStyle = lite; g.lineWidth = 1.4 * S * s; for (let j = -1; j <= 1; j++) line(x - 12 * S * s, y - 12 * S * s + j * 3 * S * s, x + 10 * S * s, y - 12 * S * s + j * 3 * S * s); } } } }
   // サル：木の上から
   if (amb('saru')) { const a = ss(0, 4, since('saru')) * (1 - ss(140, 160, ph));
+    if (a > .45) shown('saru');
     if (a > 0) { const x = L.trunk - 48 * S, y = L.branchY - 8 * S, fur = day2(['#8a7058', '#4a4048', '#1a1820']), face = day2(['#e0908a', '#7a5a60', '#2a1e24']), look = saruS.stir > 0;
       g.globalAlpha = a; g.strokeStyle = fur; g.lineWidth = 3 * S; line(x + 6 * S, y - 2 * S, x + 8 * S, y + 22 * S);
       ell(x, y - 12 * S, 10 * S, 13 * S, fur); circ(x - (look ? 0 : 3 * S), y - 29 * S, 8 * S, fur);
