@@ -270,25 +270,27 @@ const sfx = {
         const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = freq; const gn = c.createGain(); gn.gain.value = gain;
         src.connect(lp); lp.connect(gn); gn.connect(this.master); src.start(Math.random()); return gn; };
       this.wind = noise(500, .12); this.sea = noise(900, 0); this.rain = noise(3200, 0); this.brook = noise(1700, 0);
-      const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .08; lg.gain.value = .07;
-      lfo.connect(lg); lg.connect(this.wind.gain); lfo.start();
+      this.space = makeSoundscape(c,this.master);
     } catch (e) { this.ctx = null; }
   },
   set(on) { this.on = on; if (this.master) this.master.gain.setTargetAtTime(on ? .9 : 0, this.ctx.currentTime, .3); },
-  tone(f1, f2, dur, vol, at = 0, type = 'sine') {
+  tone(f1, f2, dur, vol, at = 0, type = 'sine', output = this.master) {
     if (!this.ctx || !this.on) return;
     const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), e = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
     e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vol, t + .01); e.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(e); e.connect(this.master); o.start(t); o.stop(t + dur + .05);
+    o.connect(e); e.connect(output); o.start(t); o.stop(t + dur + .05);
+  },
+  birdTone(a,b,duration,volume,delay=0) {
+    this.tone(a,b,duration,volume,delay,'sine',this.space?.birdInput);
   },
   song() { // 鳥のこえ
-    if (place === 'umibe') { this.tone(1900, 1300, .28, .035); this.tone(1800, 1250, .3, .03, .4); } // ウミネコ：ミャー
-    else if (season === 'haru') { this.tone(1150, 1200, .8, .05); this.tone(1900, 1400, .16, .05, 1); this.tone(2500, 1800, .3, .05, 1.2); }
-    else if (season === 'fuyu') { for (let i = 0; i < 2; i++) this.tone(4300, 3000, .06, .04, i * .18); }
-    else { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this.tone(rnd(2600, 3200), rnd(3800, 4600), .09, .05, i * .13); }
+    if (place === 'umibe') { this.birdTone(1900, 1300, .28, .035); this.birdTone(1800, 1250, .3, .03, .4); } // ウミネコ：ミャー
+    else if (season === 'haru') { this.birdTone(1150, 1200, .8, .05); this.birdTone(1900, 1400, .16, .05, 1); this.birdTone(2500, 1800, .3, .05, 1.2); }
+    else if (season === 'fuyu') { for (let i = 0; i < 2; i++) this.birdTone(4300, 3000, .06, .04, i * .18); }
+    else { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this.birdTone(rnd(2600, 3200), rnd(3800, 4600), .09, .05, i * .13); }
   },
-  chirp() { if (place === 'umibe') this.tone(1700, 1200, .2, .03); else { this.tone(3400, 2600, .08, .05); this.tone(3600, 2800, .08, .04, .1); } },
+  chirp() { if (place === 'umibe') this.birdTone(1700, 1200, .2, .03); else { this.birdTone(3400, 2600, .08, .05); this.birdTone(3600, 2800, .08, .04, .1); } },
   furin() { for (const [f, v] of [[2950, .03], [4420, .018], [5890, .01]]) this.tone(f, f * .998, 2.4, v); }, // ちりん
   frog() { this.tone(330, 250, .07, .05, 0, 'square'); this.tone(320, 240, .07, .045, .16, 'square'); },  // ケロケロ
   semi(v) { // セミ：ミーン、ミーン
@@ -322,8 +324,10 @@ const sfx = {
     const t = this.ctx.currentTime, umi = place === 'umibe';
     this.sea.gain.setTargetAtTime(umi ? .05 + .12 * Math.max(0, Math.sin(now * .9 + .6)) + surgeNow() * .12 : 0, t, .25); // 波：よせては、かえす
     const passing = stillCamera.matches ? gust : clamp(breeze.at(L.px),0,1);
-    this.wind.gain.setTargetAtTime(((umi ? .05 : place === 'mori' ? .07 : .12) + gust * .04 + passing * .12 + windK() * .08) * (1 - fogK() * .5), t, .3);
-    this.rain.gain.setTargetAtTime(Math.max(rainNow(), kitsuneAme()) * .1, t, .5); // しとしと
+    const rain = Math.max(rainNow(), kitsuneAme());
+    const hush = this.space.tick(this, passing, rain);
+    this.wind.gain.setTargetAtTime(hush*((umi ? .05 : place === 'mori' ? .07 : .12) + gust * .04 + passing * .12 + windK() * .08) * (1 - fogK() * .5), t, .3);
+    this.rain.gain.setTargetAtTime(rain * (place === 'engawa' ? .072 : .1), t, .5); // しとしと
     this.brook.gain.setTargetAtTime(place === 'mori' ? .045 + .02 * Math.sin(now * 1.7) + .01 * Math.sin(now * 4.3) : 0, t, .2); // せせらぎ
     if (mode === 'memory') {
       if (this.on && bird.st === 'perch' && now > memoryChirp && ph < 160) {

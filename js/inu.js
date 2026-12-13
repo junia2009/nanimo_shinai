@@ -329,7 +329,7 @@ function drawDog(dt, live, night) {
     } else {
       const pad = w('inu_yume') && sleep > .5 ? Math.sin(now * 12) * 2.4 * S : 0;
       if (sleep < .5) shibaTail(x + 15 * S + sx, gy - 13 * S, c, wag);
-      ell(x + sx, gy - 8 * S, 20 * S - sleep * 2 * S, 8 * S + Math.sin(now * (sleep > .5 ? .9 : 1.4)) * .6 * S, c.fur); if (c.back) ell(x + 2 * S + sx, gy - 13 * S, 14 * S, 3 * S, c.back);
+      ell(x + sx, gy - 8 * S, 20 * S - sleep * 2 * S, 8 * S + Math.sin(sleep > .5 ? breathPhase(now) : now * 1.4) * (sleep > .5 ? .95 : .6) * S, c.fur); if (c.back) ell(x + 2 * S + sx, gy - 13 * S, 14 * S, 3 * S, c.back);
       ell(x - 4 * S + sx, gy - 3.4 * S, 14 * S, 2.6 * S, c.ura);
       if (sleep >= .5) { g.strokeStyle = c.fur; g.lineWidth = 4 * S; g.beginPath(); g.moveTo(x + 17 * S, gy - 8 * S); g.quadraticCurveTo(x + 22 * S, gy - 1 * S, x + 8 * S, gy - 1.6 * S); g.stroke(); }
       g.strokeStyle = c.fur; g.lineWidth = 3.4 * S; line(x - 13 * S, gy - 3 * S, x - 27 * S + pad, gy - 2 * S); line(x - 9 * S, gy - 2 * S, x - 23 * S - pad, gy - 1 * S);

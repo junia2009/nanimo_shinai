@@ -297,10 +297,11 @@ function drawCat(dt, live) {
 function drawBird(dt, live, sway) {
   const id = place === 'umibe' ? 'kamome' : 'kotori';
   const perchX = L.perch[0] + sway, perchY = L.perch[1];
-  if (bird.st === 'away' && has(id) && quiet > evOfT(id) - 4 && live) { bird.st = 'come'; bird.t = 0; }
+  if (bird.st === 'away' && has(id) && quiet > evOfT(id) - 4 && live) { bird.st = 'come'; bird.t = bird.calls = 0; }
   let bx = perchX, by = perchY, flap = false;
   const from = place === 'umibe' ? W + 30 : -30;
   if (bird.st === 'come') { bird.t += dt / 3.5; const k = ss(0, 1, bird.t); bx = lerp(from, perchX, k); by = lerp(H * .15, perchY, k) - Math.sin(k * Math.PI) * 40 * S; flap = true; if (bird.t >= 1) bird.st = 'perch'; }
+  bird.x = bx;
   bird.stir = Math.max(0, bird.stir - dt);
   if (bird.st === 'perch' && bird.stir > 0) { by -= Math.sin(bird.stir * Math.PI) * 18 * S; flap = true; } // ぱたぱたっと驚いて、すぐ戻る
   if (bird.st === 'away') return;
