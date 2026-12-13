@@ -3,7 +3,7 @@
 const hh = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }; // いつも同じ、でたらめ
 // 雨のつよさ（虹がでる少しまえに、あがっていく）
 const rainNow = () => day && has('ame') ? 1 - ss(evOfT('niji') - 24, evOfT('niji') - 6, quiet) : 0;
-const since = id => quiet - evOfT(id); // そのできごとから、どれくらいたったか
+const since = id => quiet - evOfT(id) + (mode === 'memory' && memoryMoving.has(id) ? memoryTime : 0); // そのできごとから、どれくらいたったか
 
 const owl = {stir: 0}, tentouM = {stir: 0}, yamo = {stir: 0};
 function resetMore() {

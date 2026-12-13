@@ -150,20 +150,23 @@ function snap() { // いちばん心にのこった場面を、絵日記の絵�
     const o = document.createElement('canvas'), oc = o.getContext('2d'); o.width = 400; o.height = 280;
     oc.filter = `brightness(${1 + ss(150, 260, ph) * .5})`;
     oc.drawImage(cv, cx * DPR, cy * DPR, cw * DPR, ch * DPR, 0, 0, 400, 280);
-    day.img = o.toDataURL('image/jpeg', .72); store();
+    day.img = o.toDataURL('image/jpeg', .72);
+    day.sceneAt = ph;
+    day.sceneLines = day.lines.length;
+    store();
   } catch (e) {}
 }
-let pageIdx = 0;
+let pageIdx = 0, diaryDays = [];
 function openDiary(ending) {
   saveProgress();
   if (mode === 'play' && day?.lines.length && !day.img) snap();
   const fromPlay = mode === 'play';
   $('menuBtn').hidden = true; $('say').classList.remove('on');
   mode = 'diary'; $('menuBtn').classList.remove('on'); $('title').hidden = true;
-  const days = book.days.filter(d => d.lines.length || d.done);
-  $('pages').innerHTML = days.length ? days.map(d => `<article class="page">
+  const days = diaryDays = book.days.filter(d => d.lines.length || d.done);
+  $('pages').innerHTML = days.length ? days.map((d, index) => `<article class="page">
       <h3>${esc(jdate(d.date))}<span>${esc(PLACES[dPlace(d)].name)}・${esc(SEASONS[dSeason(d)].name)}・${esc(WX_NAME[d.weather] || d.weather)}</span></h3>
-      ${typeof d.img === 'string' && d.img.startsWith('data:image/jpeg') ? `<figure><img src="${d.img}" alt="その日の絵">${giftTag(d)}</figure>` : `<figure class="blank">（絵）${giftTag(d)}</figure>`}
+      ${typeof d.img === 'string' && d.img.startsWith('data:image/jpeg') ? `<figure><img src="${d.img}" alt="その日の絵">${giftTag(d)}${memoryButton(index)}</figure>` : `<figure class="blank">${giftTag(d)}${memoryButton(index)}</figure>`}
       <p class="lines">${diaryText(d).map(t => esc(t).replace(/([、。！？」…])/g, '$1<wbr>')).join('<br>')}</p></article>`).join('')
     : '<div class="empty">まだ、何も書かれていません。<br>何もしない一日を、過ごしてみてください。</div>';
   for (const c of document.querySelectorAll('canvas.gift')) { const x = c.getContext('2d'); x.scale(2, 2); drawGift(x, c.dataset.g, 24, 24, 2.6); }
@@ -304,6 +307,13 @@ const sfx = {
     this.wind.gain.setTargetAtTime(((umi ? .05 : place === 'mori' ? .07 : .12) + gust * .16 + windK() * .08) * (1 - fogK() * .5), t, .3);
     this.rain.gain.setTargetAtTime(Math.max(rainNow(), kitsuneAme()) * .1, t, .5); // しとしと
     this.brook.gain.setTargetAtTime(place === 'mori' ? .045 + .02 * Math.sin(now * 1.7) + .01 * Math.sin(now * 4.3) : 0, t, .2); // せせらぎ
+    if (mode === 'memory') {
+      if (this.on && bird.st === 'perch' && now > memoryChirp && ph < 160) {
+        memoryChirp = now + rnd(10, 18);
+        this.song();
+      }
+      return;
+    }
     if (!this.on || mode !== 'play') return;
     const night = ss(170, 230, ph);
     worldSound();
@@ -465,6 +475,7 @@ function frame(ms) {
     if (now - savedAt > 5) { savedAt = now; day.quiet = quiet; store(); }
   } else if (mode === 'title') { ph = lerp(ph, 0, Math.min(1, dt)); }
   drawnThisFrame.clear();
+  if (mode === 'memory') memoryTime += dt;
   const moon = draw(dt);
   sfx.tick();
   if (mode === 'play' && day && !day.done) {

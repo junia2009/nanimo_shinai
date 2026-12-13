@@ -777,7 +777,7 @@ function drawFalling(dt, live, night) {
 function draw(dt) {
   breeze.update(dt);
   layout();
-  const night = ss(150, 260, ph), live = mode === 'play';
+  const night = ss(150, 260, ph), live = mode === 'play' || mode === 'memory';
   const {sun, moon} = drawSky(dt, live, night);
   const sway = place === 'engawa' ? drawEngawa(dt, live, night) : place === 'umibe' ? drawUmibe(dt, live, night, sun, moon) : place === 'mori' ? drawMori(dt, live, night) : drawOka(dt, live, night);
   drawBehind(dt, live, night); // 人より奥にいるもの
@@ -786,7 +786,7 @@ function draw(dt) {
   const sleep = ss(300, 306, ph);
   daylight.cast('person',L.px,L.py);
   drawPerson(L.px, L.py, sleep);
-  drawDog(dt, live, night);
+  drawDog(dt, mode === 'play', night);
   drawKasa(L.px, L.py);
   // 白い息
   if (amb('iki') && live && now > puffAt) { puffAt = now + (sleep > .5 ? 4.5 : 3.2); puffs.push({x: L.px - 16 * S, y: L.py - 64 * S + sleep * 6 * S, t: 0}); }
