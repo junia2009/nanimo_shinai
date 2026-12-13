@@ -184,7 +184,13 @@ function catMarks(C, x, y, rx, ry) { // 三毛のぶち・さばとらのしま
 function drawCat(dt, live) {
   const target = L.cat;
   if (cat.st === 'away' && has('neko') && quiet > evOfT('neko') - 10 && live) { cat.st = 'come'; cat.x = W + 40 * S; cat.v = Math.max(45 * S, (cat.x - target) / 10); }
-  if (cat.st === 'come') { cat.x -= cat.v * dt; if (cat.x <= target) { cat.x = target; cat.st = 'sleep'; } }
+  if (cat.st === 'come') {
+    cat.x -= cat.v * dt;
+    if (cat.x <= target) {
+      cat.x = target; cat.st = 'sleep';
+      if (day.reunion && mode === 'play') cat.stir = 2.2;
+    }
+  }
   if (cat.st === 'sleep') cat.x = target;
   // ねこのおみやげ：となりの人がねむったら、のびをして、そっと帰っていく
   if (cat.st === 'sleep' && live && day && !day.done && !day.gift && quiet >= 318) {

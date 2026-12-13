@@ -46,7 +46,7 @@ function catArrival(d, e) {
   const where = {oka:'隣', engawa:'座布団の上', mori:'切り株のそば', umibe:'砂の上'}[dPlace(d)];
   const pose = {maru:'丸くなった', kobako:'前足をしまって座った', hesoten:'おなかを見せて寝転んだ'}[d.pose];
   if (!pose) return null;
-  const text = `猫が、${where}で${pose}。`;
+  const text = `${d.reunion ? 'あの猫が、また' : '猫が、'}${where}で${pose}。`;
   return [[text], [text]];
 }
 const textsOf = (d, e) => firstTexts(d, e) || catArrival(d,e) || (e.dyn && e.dyn(d)) || [e.says || [e.say], e.lines || [e.line]]; // 月のように、その日できまる言いかたもある
@@ -59,15 +59,32 @@ const diaryPick = (d, evs) => { const vis = evs.filter(e => !e.hide); if (vis.le
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 // ---- 一日のはじまり ----
+// 絵日記を開いた回数や、まだ出会っていない予定は数えない。
+function companions() {
+  const cats = book.cats ||= {};
+  let visits = 0;
+  for (const d of book.days) {
+    if (d.lines.includes('neko') && COATS[d.coat]) cats[dPlace(d)] = d.coat;
+    if (d.quiet >= 30) visits++;
+  }
+  // 古い絵日記が60件の枠から外れても、覚えたことは残す。
+  book.visits = Math.min(3, Math.max(book.visits || 0, visits));
+  return {familiar: cats[place], visits: book.visits};
+}
 function newDay() {
+  const {familiar, visits} = companions();
   const weather = pick(SEASONS[season].weather);
   let plan = PLACES[place].ev[season].filter(e => Math.random() < e.p).map(e => e.id);
   if (weather === 'ゆき' && !plan.includes('yuki')) plan.push('yuki');
   if (weather === 'あめのちはれ') plan = [...plan.filter(id => !RAIN_SKIP.includes(id)), 'ame', 'niji', ...(place === 'oka' || place === 'mori' ? ['amagaeru'] : [])];
+  if (familiar && !plan.includes('neko') && Math.random() < .45) plan.push('neko');
+  if (visits) plan.unshift(visits >= 3 ? 'inu_suri' : 'inu_okaeri');
   if (!plan.includes('neko')) plan = plan.filter(id => id !== 'akubi'); // あくびは、ねこがきた日だけ
   const wp = worldPlan(plan, weather, place, season); plan = inuPlan(wp.plan, weather); // ほんとうの月と、こよみと
-  const coat = pick(Object.keys(COATS)), pose = pick(season === 'natsu' ? ['maru', 'kobako', 'hesoten'] : ['maru', 'maru', 'kobako']);
-  day = {date: ymd(new Date()), place, season, weather, coat, pose, seed: Math.floor(Math.random() * 1e6), moon: wp.moon, kinen: wp.kinen, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
+  const coat = familiar && Math.random() < .65 ? familiar : pick(Object.keys(COATS));
+  const reunion = plan.includes('neko') && coat === familiar;
+  const pose = pick(season === 'natsu' ? ['maru', 'kobako', 'hesoten'] : ['maru', 'maru', 'kobako']);
+  day = {date: ymd(new Date()), place, season, weather, coat, pose, reunion, seed: Math.floor(Math.random() * 1e6), moon: wp.moon, kinen: wp.kinen, plan, lines: [], quiet: 0, img: '', w: 0, end: '', done: false};
   book.days.push(day); if (book.days.length > 60) book.days.shift();
   store();
 }

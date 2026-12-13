@@ -13,6 +13,8 @@ const dog = {stir: 0, mode: 'home', x: null, yo: 0, face: -1, task: null, sitUnt
 
 // いぬの、できごと
 const inuFrom = WEV.length;
+addW(ALLP, ALLS, V(11, 'inu_okaeri', 0, 4, ['犬が、こちらを見てしっぽを振っている。'], ['犬が、こちらを向いてしっぽを振ってくれた。']));
+addW(ALLP, ALLS, V(11, 'inu_suri', 0, 6, ['犬が、そっと寄り添ってきた。'], ['犬が、そばに寄って目を閉じた。']));
 addW(ALLP, ALLS, V(80, 'inu_mimi', .35, 3, ['犬が、耳をぴんと立てた。', '犬の耳が、ぴくっ。何か聞こえたのかな。'], ['犬が、耳をぴんと立てた。', '犬の耳が、ぴくってした。何か聞こえたのかな。']));
 addW(ALLP, ALLS, V(110, 'inu_kunkun', .35, 3, ['犬が、鼻をくんくん。いい匂いがするのかな。'], ['犬が、鼻をくんくんさせていた。いい匂いがしたのかな。']));
 addW(ALLP, ALLS, V(150, 'inu_akubi', .4, 3, ['犬が、くあーっと、大きなあくび。'], ['犬が、くあーって、大きなあくびをした。']));
@@ -48,12 +50,18 @@ const inuPlan = (plan, weather) => { if (!plan.includes('neko')) plan = plan.fil
 const inuSitEnd = () => day ? 25 + (day.seed || 0) % 40 : 1e9;
 // 散歩中は家でのしぐさを待たせる。しぐさ・声・字幕を同じ時計で動かす。
 const gestureTime = {
+  inu_okaeri: 4.5, inu_suri: 6,
   inu_mimi: 3, inu_kunkun: 4, inu_akubi: 3.4, inu_ohara: 13,
   inu_yume: 7, inu_neko: 3.5, inu_wafu: 2.6, inu_maru: 4,
   inu_haa: 5, inu_pittari: 4, inu_buruburu: 3
 };
 const inuHome = () => {
   const close = dog.gesture?.id === 'inu_pittari' ? ss(0, 2, dog.gesture.t) : seen('inu_pittari') ? 1 : 0;
+  // 縁側でも、甘える日は座布団の猫と反対側に座る。
+  if (has('inu_suri')) {
+    const near = dog.gesture?.id === 'inu_suri' ? ss(.25, 2, dog.gesture.t) : seen('inu_suri') ? 1 : 0;
+    return L.px - (40 - 10*near - 3*close)*S;
+  }
   if (place === 'engawa') return L.px + (120 - 20*close)*S;
   return L.px - (40 - 13*close)*S;
 };
@@ -62,23 +70,27 @@ function inuNote(id) {
   const e = evList().find(v => v.id === id);
   if (e) recordEvent(e, true);
 }
+const greeting = id => id === 'inu_okaeri' || id === 'inu_suri';
 function updateGesture(dt) {
   if (dog.gesture) {
     const k = dog.gesture;
     k.t += dt;
+    // 視線が向き、体が寄ってから字幕を出す。
+    if (greeting(k.id) && k.t >= (k.id === 'inu_suri' ? 2.25 : .65) && !seen(k.id)) inuNote(k.id);
     if (k.t < gestureTime[k.id]) return;
     dog.gesture = null;
   }
   if (dog.mode !== 'home' || day.done || now < actionUntil) return;
   for (const id of day.plan) {
     if (!gestureTime[id] || seen(id) || quiet < evOfT(id)) continue;
+    if (greeting(id) && ph > 24) continue;
     if (id === 'inu_neko' && cat.st !== 'sleep') continue;
     if (id === 'inu_maru' && ph >= 318) continue;
     if (ph >= 300 && id !== 'inu_maru' && id !== 'inu_yume') continue;
     if (id === 'inu_yume' && ph < 310) continue;
     if (id === 'inu_buruburu' && rainNow() > .02) continue;
     dog.gesture = {id, t:0};
-    inuNote(id);
+    if (!greeting(id)) inuNote(id);
     if (id === 'inu_wafu') {
       sfx.tone(300,220,.09,.04,0,'triangle');
       sfx.tone(280,200,.07,.03,.12,'triangle');
@@ -232,7 +244,9 @@ function drawDog(dt, live, night) {
   if (!pose?.hide) daylight.cast('dog',x,gy,1-sleep*.48);
   const perk = Math.max(w('inu_mimi'), w('inu_neko'), w('inu_wafu'), stir) > .3 || (pose && (pose.act === 'watch' || pose.act === 'run' || pose.act === 'bow'));
   const yawn = w('inu_akubi'), pant = w('inu_haa') || (season === 'natsu' && !has('inu_haa') && ph < 140 && sleep < .5) || (pose && pose.act !== 'sniff');
-  const wagK = stir > .1 || (pose && (pose.wag || pose.act === 'bow' || pose.act === 'jump')) ? 1 : 0, wag = Math.sin(now * (wagK ? 16 : 4)) * (wagK ? .5 : sleep > .5 ? 0 : .15);
+  const hello = greeting(gesture?.id) ? ss(0, .85, gesture.t) * (1 - ss(gestureTime[gesture.id]-1, gestureTime[gesture.id], gesture.t)) : 0;
+  const lean = gesture?.id === 'inu_suri' ? ss(1.5, 2.5, gesture.t) * hello : 0;
+  const wagK = (hello > .1 && lean < .5) || stir > .1 || (pose && (pose.wag || pose.act === 'bow' || pose.act === 'jump')) ? 1 : 0, wag = Math.sin(now * (wagK ? 16 : 4)) * (wagK ? .5 : sleep > .5 ? 0 : .15);
   const shake = w('inu_buruburu'), sx = Math.sin(now * 30) * shake * 3.5 * S;
   if (pose) { if (pose.hide) return;
     const jump = pose.hop ? Math.abs(Math.sin(now * 4.2)) * 18 * S * pose.hop : 0;
@@ -241,17 +255,18 @@ function drawDog(dt, live, night) {
     g.translate(x, gy); g.scale(far, far); g.translate(-x, -gy);
     shibaStand(x, gy, c, {act: pose.act, run: pose.run, jump, perk, pant, wag});
     g.restore(); return; }
-  const sitting = mode === 'title' ? 1 : belly > .5 || sleep > .5 ? 0 : 1 - ss(Math.max(inuSitEnd(), dog.sitUntil), Math.max(inuSitEnd(), dog.sitUntil) + 2, quiet);
+  const sitting = mode === 'title' || greeting(gesture?.id) ? 1 : belly > .5 || sleep > .5 ? 0 : 1 - ss(Math.max(inuSitEnd(), dog.sitUntil), Math.max(inuSitEnd(), dog.sitUntil) + 2, quiet);
   const doze = gesture ? 0 : (1 - sleep) * (Math.sin(now * .05 + 2) > .75 ? 1 : 0) * (1 - sitting), down = Math.max(sleep, doze * .8), sniff = w('inu_kunkun');
   const glance = w('inu_neko');
   const bark = w('inu_wafu') && gesture.t < .65 ? Math.abs(Math.sin(gesture.t*10)) : 0;
   const ho = {perk, yawn, bark, pant: pant && sleep < .5, closed: false};
   function restingHead(hx, hy, closed=false) {
     g.save();
-    g.translate(hx, hy - (glance*5 + yawn*4 + bark*3)*S);
-    if (glance > .5 && L.cat > x) g.scale(-1,1);
-    g.rotate((yawn*.38 + bark*.24) + sniff*Math.sin(now*10)*.14);
-    shibaHead(0,0,c,{...ho,closed});
+    const turn = x < L.px ? hello : 0;
+    g.translate(hx + (turn*12 + lean*2)*S, hy - (hello*3 - lean*4 + glance*5 + yawn*4 + bark*3)*S);
+    if (turn > .5 || (glance > .5 && L.cat > x)) g.scale(-1,1);
+    g.rotate(hello*.24 - lean*.39 + (yawn*.38 + bark*.24) + sniff*Math.sin(now*10)*.14);
+    shibaHead(0,0,c,{...ho,closed:closed || lean > .4});
     g.restore();
   }
   if (sitting > .01) { g.globalAlpha = sitting; // おすわり
